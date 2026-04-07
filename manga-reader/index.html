@@ -1,0 +1,3189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>📖 Читалка манги</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #0b0b0f;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            color: #eef2ff;
+            min-height: 100vh;
+        }
+
+        body.light-theme {
+            background: #f0f2f5;
+            color: #1a1a2e;
+        }
+
+        .library-view {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .library-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .library-header h1 {
+            font-size: 1.6rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .library-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .search-box {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 30px;
+            padding: 8px 16px;
+            color: white;
+            font-size: 0.85rem;
+            outline: none;
+            width: 220px;
+            transition: all 0.2s;
+        }
+
+        .search-box:focus {
+            border-color: #60a5fa;
+            background: rgba(255,255,255,0.12);
+        }
+
+        body.light-theme .search-box {
+            background: rgba(0,0,0,0.06);
+            border-color: rgba(0,0,0,0.1);
+            color: #333;
+        }
+
+        body.light-theme .search-box:focus {
+            border-color: #3b82f6;
+            background: rgba(0,0,0,0.1);
+        }
+
+        .icon-btn {
+            background: rgba(255,255,255,0.08);
+            border: none;
+            color: #ccc;
+            font-size: 1rem;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:hover {
+            background: rgba(255,255,255,0.15);
+            color: #fff;
+        }
+
+        body.light-theme .icon-btn {
+            background: rgba(0,0,0,0.08);
+            color: #555;
+        }
+
+        body.light-theme .icon-btn:hover {
+            background: rgba(0,0,0,0.15);
+            color: #222;
+        }
+
+        .add-manga-btn {
+            background: #60a5fa;
+            border: none;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .add-manga-btn:hover {
+            background: #3b82f6;
+            transform: translateY(-1px);
+        }
+        .category-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            flex-wrap: wrap;
+        }
+
+        .category-tab {
+            background: rgba(255,255,255,0.06);
+            border: none;
+            color: #aaa;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .category-tab:hover {
+            background: rgba(255,255,255,0.12);
+        }
+
+        .category-tab.active {
+            background: #60a5fa;
+            color: white;
+        }
+
+        .category-tab .count {
+            background: rgba(255,255,255,0.2);
+            padding: 1px 7px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+        }
+
+        body.light-theme .category-tab {
+            background: rgba(0,0,0,0.06);
+            color: #666;
+        }
+
+        body.light-theme .category-tab.active {
+            background: #60a5fa;
+            color: white;
+        }
+
+        .manga-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 16px;
+        }
+
+        .manga-card {
+            background: #151520;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        .manga-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.6);
+        }
+
+        body.light-theme .manga-card {
+            background: #fff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        body.light-theme .manga-card:hover {
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .manga-cover {
+            width: 100%;
+            aspect-ratio: 3/4;
+            background: #000000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .manga-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .manga-cover .placeholder {
+            font-size: 48px;
+            opacity: 0.3;
+        }
+
+        .manga-category-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            backdrop-filter: blur(8px);
+        }
+
+        .badge-planning { background: rgba(251, 191, 36, 0.85); color: #000; }
+        .badge-reading { background: rgba(96, 165, 250, 0.85); color: #fff; }
+        .badge-completed { background: rgba(74, 222, 128, 0.85); color: #000; }
+        .badge-dropped { background: rgba(248, 113, 113, 0.85); color: #fff; }
+
+        .manga-info {
+            padding: 10px;
+        }
+
+        .manga-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 4px;
+        }
+
+        .manga-progress-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 4px;
+        }
+
+        .manga-progress-bar .fill {
+            height: 100%;
+            background: linear-gradient(90deg, #60a5fa, #a78bfa);
+            transition: width 0.3s;
+        }
+
+        body.light-theme .manga-progress-bar {
+            background: rgba(0,0,0,0.1);
+        }
+
+        .manga-stats {
+            display: flex;
+            flex-direction: column;
+            font-size: 0.65rem;
+            color: #666;
+            gap: 2px;
+            margin-top: 4px;
+        }
+
+        .manga-stats .current {
+            font-weight: 600;
+            color: #a0a0b0;
+        }
+
+        .manga-stats .total {
+            color: #666;
+        }
+
+        .empty-library {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4rem 2rem;
+            text-align: center;
+            gap: 16px;
+        }
+
+        .empty-library .icon {
+            font-size: 80px;
+            opacity: 0.3;
+        }
+
+        .empty-library .text {
+            font-size: 1.2rem;
+            font-weight: 500;
+        }
+
+        .empty-library .hint {
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .reader-view {
+            display: none;
+            height: 100vh;
+            flex-direction: column;
+        }
+
+        .reader-view.active {
+            display: flex;
+        }
+
+        .library-view.hidden {
+            display: none;
+        }
+
+        .reader-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 16px;
+            background: rgba(17, 18, 23, 0.95);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            z-index: 100;
+            gap: 8px;
+        }
+
+        body.light-theme .reader-topbar {
+            background: rgba(255, 255, 255, 0.95);
+            border-bottom-color: rgba(0,0,0,0.1);
+        }
+
+        .reader-topbar .back-btn {
+            background: transparent;
+            border: none;
+            color: #ccc;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+        }
+
+        .reader-topbar .back-btn:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        body.light-theme .reader-topbar .back-btn {
+            color: #555;
+        }
+
+        .reader-topbar .title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
+
+        .reader-topbar .info {
+            font-size: 0.75rem;
+            color: #888;
+            white-space: nowrap;
+        }
+
+        .reader-topbar .actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .reader-area {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .reader-single {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: auto;
+            position: relative;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .reader-single img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .click-zones {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            display: flex;
+            pointer-events: none;
+        }
+
+        .click-zone {
+            flex: 1;
+            pointer-events: auto;
+        }
+
+        .reader-spread {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0px;
+            overflow: auto;
+            position: relative;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .reader-spread img {
+            max-width: 65vh;
+            max-height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .reader-spread .page-label-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .reader-spread .page-label {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(8px);
+            color: #ccc;
+            font-size: 0.7rem;
+            font-family: monospace;
+            padding: 2px 10px;
+            border-radius: 20px;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        body.light-theme .reader-spread .page-label {
+            background: rgba(255, 255, 255, 0.7);
+            color: #333;
+        }
+
+        .reader-vertical {
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .reader-vertical .pages-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            padding: 8px;
+        }
+
+        .reader-vertical .pages-container img {
+            max-width: 100%;
+            display: block;
+        }
+
+        .reader-bottombar {
+            background: rgba(17, 18, 23, 0.95);
+            backdrop-filter: blur(12px);
+            border-top: 1px solid rgba(255,255,255,0.08);
+            z-index: 100;
+        }
+
+        body.light-theme .reader-bottombar {
+            background: rgba(255, 255, 255, 0.95);
+            border-top-color: rgba(0,0,0,0.1);
+        }
+
+        .progress-mini {
+            width: 100%;
+            height: 3px;
+            background: rgba(255,255,255,0.1);
+            overflow: hidden;
+        }
+
+        body.light-theme .progress-mini {
+            background: rgba(0,0,0,0.1);
+        }
+
+        .progress-mini .fill {
+            height: 100%;
+            background: #60a5fa;
+            transition: width 0.3s;
+        }
+
+        .nav-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+        }
+
+        .nav-btn {
+            background: rgba(255,255,255,0.08);
+            border: none;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        .nav-btn:hover { background: rgba(255,255,255,0.18); }
+        .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        body.light-theme .nav-btn {
+            background: rgba(0,0,0,0.08);
+            color: #333;
+        }
+
+        body.light-theme .nav-btn:hover {
+            background: rgba(0,0,0,0.15);
+        }
+
+        .page-info {
+            flex: 1;
+            text-align: center;
+            font-size: 0.85rem;
+            font-family: monospace;
+        }
+
+        .side-panel {
+            position: fixed;
+            top: 0;
+            right: -420px;
+            width: 400px;
+            max-width: 90vw;
+            height: 100vh;
+            background: #111217;
+            border-left: 1px solid rgba(255,255,255,0.08);
+            z-index: 200;
+            transition: right 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -10px 0 30px rgba(0,0,0,0.5);
+            border-radius: 1.5rem 0 0 1.5rem;
+        }
+
+        .side-panel.open { right: 0; }
+
+        body.light-theme .side-panel {
+            background: #fff;
+            border-left-color: rgba(0,0,0,0.1);
+        }
+
+        .side-panel.left {
+            right: auto;
+            left: -420px;
+            border-left: none;
+            border-right: 1px solid rgba(255,255,255,0.08);
+        }
+
+        body.light-theme .side-panel.left {
+            border-right-color: rgba(0,0,0,0.1);
+        }
+
+        .side-panel.left.open { left: 0; }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            flex-shrink: 0;
+        }
+
+        body.light-theme .panel-header {
+            border-bottom-color: rgba(0,0,0,0.1);
+        }
+
+        .panel-header h3 { font-size: 1rem; }
+
+        .panel-close {
+            background: transparent;
+            border: none;
+            color: #ccc;
+            font-size: 1.3rem;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+        }
+
+        .panel-close:hover { background: rgba(255,255,255,0.1); }
+
+        body.light-theme .panel-close {
+            color: #555;
+        }
+
+        .chapters-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .chapter-item {
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin-bottom: 4px;
+            cursor: pointer;
+            transition: background 0.15s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chapter-item:hover { background: rgba(255,255,255,0.08); }
+        body.light-theme .chapter-item:hover { background: rgba(0,0,0,0.06); }
+        .chapter-item.active { background: rgba(96, 165, 250, 0.2); border-left: 3px solid #60a5fa; }
+        .chapter-item.read { opacity: 0.5; }
+        .chapter-item.read .chapter-name::after { content: '✓'; margin-left: 8px; color: #4ade80; }
+
+        .volume-group { margin-bottom: 4px; }
+
+        .volume-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 10px;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.15s;
+            gap: 8px;
+        }
+
+        .volume-header:hover { background: rgba(255,255,255,0.12); }
+        body.light-theme .volume-header { background: rgba(0,0,0,0.06); }
+        body.light-theme .volume-header:hover { background: rgba(0,0,0,0.12); }
+
+        .volume-header .vol-name {
+            font-size: 0.85rem;
+            font-weight: 600;
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .volume-header .vol-status {
+            font-size: 0.7rem;
+            color: #666;
+            white-space: nowrap;
+        }
+
+        .volume-header .vol-toggle {
+            font-size: 0.8rem;
+            transition: transform 0.2s;
+            color: #888;
+        }
+
+        .volume-header.collapsed .vol-toggle { transform: rotate(-90deg); }
+
+        .volume-chapters {
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            padding-top: 4px;
+        }
+
+        .volume-chapters.collapsed { max-height: 0 !important; }
+
+        .volume-progress-bar {
+            width: 100%;
+            height: 3px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 2px;
+            margin-top: 4px;
+            overflow: hidden;
+        }
+
+        body.light-theme .volume-progress-bar { background: rgba(0,0,0,0.08); }
+
+        .volume-progress-bar .fill {
+            height: 100%;
+            background: #60a5fa;
+            transition: width 0.3s;
+        }
+
+        .chapter-name {
+            font-size: 0.85rem;
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .chapter-pages-count { font-size: 0.75rem; color: #666; }
+
+        .thumbnails-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-height: 220px;
+            background: rgba(17, 18, 23, 0.98);
+            backdrop-filter: blur(12px);
+            border-top: 1px solid rgba(255,255,255,0.08);
+            z-index: 160;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .thumbnails-panel.open { transform: translateY(0); }
+
+        body.light-theme .thumbnails-panel {
+            background: rgba(255, 255, 255, 0.98);
+            border-top-color: rgba(0,0,0,0.1);
+        }
+
+        .thumbnails-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            flex-shrink: 0;
+        }
+
+        .thumbnails-header h4 { font-size: 0.85rem; }
+
+        .thumbnails-list {
+            display: flex;
+            gap: 6px;
+            padding: 8px 12px 12px;
+            overflow-x: auto;
+        }
+
+        .thumbnail-item {
+            flex-shrink: 0;
+            width: 80px;
+            cursor: pointer;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 2px solid transparent;
+            transition: border-color 0.15s;
+            position: relative;
+        }
+
+        .thumbnail-item.active { border-color: #60a5fa; }
+
+        .thumbnail-item img {
+            width: 100%;
+            height: 110px;
+            object-fit: cover;
+            display: block;
+            background: #0a0a0f;
+        }
+
+        .thumbnail-item .thumb-num {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            font-size: 0.65rem;
+            text-align: center;
+            padding: 2px 0;
+            font-family: monospace;
+        }
+
+        .bookmarks-panel {
+            position: fixed;
+            top: 0;
+            left: -350px;
+            width: 330px;
+            max-width: 85vw;
+            height: 100vh;
+            background: #111217;
+            border-right: 1px solid rgba(255,255,255,0.08);
+            z-index: 200;
+            transition: left 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 10px 0 30px rgba(0,0,0,0.5);
+            border-radius: 1.5rem 0 0 0;
+        }
+
+        .bookmarks-panel.open { left: 0; }
+
+        body.light-theme .bookmarks-panel {
+            background: #fff;
+            border-right-color: rgba(0,0,0,0.1);
+        }
+
+        .bookmarks-panel.open { left: 0; }
+
+        .bookmark-item {
+            padding: 10px 12px;
+            margin: 4px 8px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.15s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .bookmark-item:hover { background: rgba(255,255,255,0.1); }
+        body.light-theme .bookmark-item { background: rgba(0,0,0,0.05); }
+        body.light-theme .bookmark-item:hover { background: rgba(0,0,0,0.1); }
+
+        .bookmark-info { flex: 1; overflow: hidden; }
+        .bookmark-location { font-size: 0.8rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .bookmark-note { font-size: 0.7rem; color: #888; margin-top: 2px; }
+
+        .bookmark-delete {
+            background: transparent;
+            border: none;
+            color: #ff8a7a;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 4px 6px;
+            border-radius: 50%;
+        }
+
+        .bookmark-delete:hover { background: rgba(255,80,80,0.2); }
+
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 150;
+            display: none;
+        }
+
+        .overlay.visible { display: block; }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+        }
+
+        .modal-overlay.visible { display: flex; }
+
+        .modal {
+            background: #111217;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            width: 90%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.6);
+        }
+
+        body.light-theme .modal { background: #fff; }
+
+        .modal h3 { text-align: center; font-size: 1rem; }
+
+        .modal input, .modal textarea {
+            background: #111;
+            border: 1px solid #333;
+            color: white;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            outline: none;
+            font-family: inherit;
+        }
+
+        body.light-theme .modal input,
+        body.light-theme .modal textarea {
+            background: #f5f5f5;
+            border-color: #ddd;
+            color: #333;
+        }
+
+        .modal-buttons { display: flex; gap: 8px; justify-content: flex-end; }
+
+        .modal-btn {
+            padding: 8px 18px;
+            border-radius: 30px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: opacity 0.2s;
+        }
+
+        .modal-btn:hover { opacity: 0.85; }
+        .modal-btn.cancel { background: rgba(255,255,255,0.1); color: white; }
+        .modal-btn.confirm { background: #60a5fa; color: white; }
+
+        body.light-theme .modal-btn.cancel {
+            background: rgba(0,0,0,0.1);
+            color: #333;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #2a2a3c;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            color: #aaffdd;
+            z-index: 3000;
+            opacity: 0;
+            transition: all 0.3s;
+            pointer-events: none;
+        }
+
+        .toast.visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .card-context-menu {
+            position: fixed;
+            background: #111217;
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 1rem;
+            padding: 6px;
+            z-index: 3000;
+            min-width: 200px;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.6);
+            display: none;
+        }
+
+        .card-context-menu.visible { display: block; }
+
+        body.light-theme .card-context-menu {
+            background: #fff;
+            border-color: #ddd;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+        }
+
+        .context-menu-item {
+            background: transparent;
+            border: none;
+            color: #eef2ff;
+            padding: 8px 14px;
+            width: 100%;
+            text-align: left;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.15s;
+        }
+
+        .context-menu-item:hover { background: rgba(255,255,255,0.1); }
+        body.light-theme .context-menu-item { color: #333; }
+        body.light-theme .context-menu-item:hover { background: rgba(0,0,0,0.08); }
+        .context-menu-item.danger { color: #ff8a7a; }
+
+        .context-menu-separator {
+            height: 1px;
+            background: #333;
+            margin: 4px 0;
+        }
+
+        body.light-theme .context-menu-separator { background: #ddd; }
+
+        .settings-panel {
+            position: fixed;
+            top: 0;
+            right: -420px;
+            width: 400px;
+            max-width: 90vw;
+            height: 100vh;
+            background: #111217;
+            border-left: 1px solid rgba(255,255,255,0.08);
+            z-index: 200;
+            transition: right 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -10px 0 30px rgba(0,0,0,0.5);
+            border-radius: 1.5rem 0 0 0;
+        }
+
+        .settings-panel.open { right: 0; }
+
+        body.light-theme .settings-panel {
+            background: #fff;
+            border-left-color: rgba(0,0,0,0.1);
+        }
+
+        .settings-content {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .settings-labels {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            justify-content: center;
+            padding-right: 8px;
+        }
+
+        .settings-labels .setting-label {
+            padding: 8px 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .settings-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .setting-label { font-size: 0.85rem; flex: 1; }
+
+        .setting-select {
+            background: rgba(255,255,255,0.08);
+            border: none;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        body.light-theme .setting-select {
+            background: rgba(0,0,0,0.08);
+            color: #333;
+        }
+
+        select {
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23999' d='M6 8.825L1.175 4 2.238 2.938 6 6.7l3.763-3.763L10.825 4z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 32px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        select:hover {
+            background-color: rgba(255, 255, 255, 0.15) !important;
+        }
+
+        select:focus {
+            border-color: #60a5fa !important;
+            box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.2);
+        }
+
+        .sort-select {
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #ccc;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            outline: none;
+            background: rgba(255, 255, 255, 0.08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12'%3E%3Cpath fill='%23999' d='M6 8.825L1.175 4 2.238 2.938 6 6.7l3.763-3.763L10.825 4z'/%3E%3C/svg%3E") no-repeat right 10px center;
+            padding: 6px 28px 6px 12px;
+        }
+
+        .sort-select:hover {
+            background-color: rgba(255,255,255,0.15);
+            border-color: rgba(255,255,255,0.2);
+        }
+
+        .sort-select:focus {
+            border-color: #60a5fa;
+            background-color: rgba(255,255,255,0.12);
+            box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.15);
+        }
+
+        body.light-theme .sort-select {
+            background-color: rgba(0,0,0,0.06);
+            border-color: rgba(0,0,0,0.1);
+            color: #555;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 8.825L1.175 4 2.238 2.938 6 6.7l3.763-3.763L10.825 4z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+        }
+
+        body.light-theme .sort-select:hover {
+            background-color: rgba(0,0,0,0.12);
+            border-color: rgba(0,0,0,0.2);
+        }
+
+        body.light-theme .sort-select:focus {
+            border-color: #3b82f6;
+            background-color: rgba(0,0,0,0.08);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+        }
+
+        select option {
+            padding: 8px 12px;
+            background: #1a1a2e;
+            color: #eef2ff;
+        }
+
+        body.light-theme select option {
+            background: #fff;
+            color: #333;
+        }
+
+        .custom-dropdown {
+            position: relative;
+            display: inline-block;
+            min-width: 150px;
+        }
+
+        .custom-dropdown.full-width {
+            width: 100%;
+            min-width: unset;
+        }
+
+        .custom-dropdown-trigger {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s ease;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #ccc;
+        }
+
+        .custom-dropdown-trigger:hover {
+            background: rgba(255,255,255,0.15);
+            border-color: rgba(255,255,255,0.2);
+        }
+
+        .custom-dropdown-trigger.active {
+            border-color: #60a5fa;
+            background: rgba(255,255,255,0.12);
+            box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.15);
+        }
+
+        .custom-dropdown-trigger .dropdown-arrow {
+            width: 10px;
+            height: 10px;
+            margin-left: 8px;
+            transition: transform 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .custom-dropdown-trigger.active .dropdown-arrow {
+            transform: rotate(180deg);
+        }
+
+        .custom-dropdown-trigger .dropdown-text {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        body.light-theme .custom-dropdown-trigger {
+            background: rgba(0,0,0,0.06);
+            border-color: rgba(0,0,0,0.1);
+            color: #555;
+        }
+
+        body.light-theme .custom-dropdown-trigger:hover {
+            background: rgba(0,0,0,0.12);
+            border-color: rgba(0,0,0,0.2);
+        }
+
+        body.light-theme .custom-dropdown-trigger.active {
+            border-color: #3b82f6;
+            background: rgba(0,0,0,0.08);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+        }
+
+        .library-actions .custom-dropdown-trigger {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            background-image: none;
+        }
+
+        .settings-controls .custom-dropdown-trigger {
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            background-image: none;
+        }
+
+        .custom-dropdown-menu {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            background: #1a1a2e;
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 12px;
+            padding: 4px;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-8px);
+            transition: all 0.2s ease;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .custom-dropdown-menu.open {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        body.light-theme .custom-dropdown-menu {
+            background: #fff;
+            border-color: rgba(0,0,0,0.12);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+        }
+
+        .custom-dropdown-item {
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: background 0.15s;
+            color: #eef2ff;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .custom-dropdown-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .custom-dropdown-item.selected {
+            background: rgba(96, 165, 250, 0.2);
+            color: #60a5fa;
+        }
+
+        .settings-controls .custom-dropdown-item {
+            padding: 10px 14px;
+            font-size: 0.85rem;
+        }
+
+        .modal .custom-dropdown-trigger {
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+
+        .modal .custom-dropdown-item {
+            padding: 10px 14px;
+            font-size: 0.9rem;
+        }
+
+        body.light-theme .custom-dropdown-item {
+            color: #333;
+        }
+
+        body.light-theme .custom-dropdown-item:hover {
+            background: rgba(0,0,0,0.08);
+        }
+
+        body.light-theme .custom-dropdown-item.selected {
+            background: rgba(59, 130, 246, 0.15);
+            color: #3b82f6;
+        }
+
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #3a3a48; border-radius: 3px; }
+        body.light-theme ::-webkit-scrollbar-thumb { background: #aaa; }
+
+        @media (max-width: 600px) {
+            .library-header { padding: 0 4px; }
+            .library-header h1 { font-size: 1.3rem; }
+            .manga-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+            .search-box { width: 160px; }
+            .nav-btn { padding: 5px 10px; font-size: 0.75rem; }
+            .icon-btn { width: 34px; height: 34px; font-size: 1rem; }
+            .thumbnail-item { width: 60px; }
+            .thumbnail-item img { height: 85px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="library-view" id="libraryView">
+        <div class="library-header">
+            <h1>📖 Моя библиотека</h1>
+            <div class="library-actions">
+                <input type="text" class="search-box" id="searchBox" placeholder="Поиск манги...">
+                <div class="custom-dropdown" id="sortDropdown">
+                    <div class="custom-dropdown-trigger" id="sortDropdownTrigger">
+                        <span class="dropdown-text">Недавние</span>
+                        <svg class="dropdown-arrow" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M6 8.825L1.175 4L2.238 2.938L6 6.7L9.763 2.937L10.825 4L6 8.825Z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                    <div class="custom-dropdown-menu" id="sortDropdownMenu">
+                        <div class="custom-dropdown-item" data-value="recent">Недавние</div>
+                        <div class="custom-dropdown-item" data-value="name">По названию</div>
+                        <div class="custom-dropdown-item" data-value="progress">По прогрессу</div>
+                        <div class="custom-dropdown-item" data-value="added">По дате добавления</div>
+                    </div>
+                </div>
+                <button class="icon-btn" id="btnThemeLib" title="Тема">🌓</button>
+                <button class="add-manga-btn" id="addMangaBtn">➕ Добавить</button>
+            </div>
+        </div>
+
+        <div class="category-tabs" id="categoryTabs"></div>
+
+        <div class="manga-grid" id="mangaGrid"></div>
+
+        <div class="empty-library" id="emptyLibrary" style="display:none;">
+            <div class="icon">📚</div>
+            <div class="text">Библиотека пуста</div>
+            <div class="hint">Добавьте мангу, выбрав папку с главами</div>
+        </div>
+    </div>
+
+    <div class="reader-view" id="readerView">
+        <div class="reader-topbar">
+            <button class="back-btn" id="backToLibBtn" title="Библиотека">◀</button>
+            <span class="title" id="readerTitle">Манга</span>
+            <span class="info" id="readerInfo">Глава 1 / Стр. 1</span>
+            <div class="actions">
+                <button class="icon-btn" id="btnBookmark" title="Закладка">🔖</button>
+                <button class="icon-btn" id="btnBookmarksPanel" title="Все закладки">📋</button>
+                <button class="icon-btn" id="btnThumbnails" title="Миниатюры">🖼️</button>
+                <button class="icon-btn" id="btnChapters" title="Список глав">📑</button>
+                <button class="icon-btn" id="btnSettings" title="Настройки">⚙️</button>
+            </div>
+        </div>
+
+        <div class="reader-area" id="readerArea"></div>
+
+        <div class="reader-bottombar">
+            <div class="progress-mini">
+                <div class="fill" id="readerProgressFill" style="width:0%"></div>
+            </div>
+            <div class="nav-row">
+                <button class="nav-btn" id="prevChapterBtn">⏮ Глава</button>
+                <button class="nav-btn" id="prevPageBtn">◀</button>
+                <span class="page-info" id="pageInfo">1 / 20</span>
+                <button class="nav-btn" id="nextPageBtn">▶</button>
+                <button class="nav-btn" id="nextChapterBtn">Глава ⏭</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="side-panel" id="chaptersPanel">
+        <div class="panel-header">
+            <h3>📑 Главы</h3>
+            <button class="panel-close" id="closeChapters">✕</button>
+        </div>
+        <div class="chapters-list" id="chaptersList"></div>
+    </div>
+
+    <div class="bookmarks-panel" id="bookmarksPanel">
+        <div class="panel-header">
+            <h3>🔖 Закладки</h3>
+            <button class="panel-close" id="closeBookmarks">✕</button>
+        </div>
+        <div style="padding:8px;">
+            <button class="nav-btn" id="addBookmarkBtn" style="width:100%;justify-content:center;">➕ Добавить закладку</button>
+        </div>
+        <div id="bookmarksList" style="flex:1;overflow-y:auto;"></div>
+    </div>
+
+    <div class="thumbnails-panel" id="thumbnailsPanel">
+        <div class="thumbnails-header">
+            <h4>🖼️ Страницы</h4>
+            <button class="panel-close" id="closeThumbnails">✕</button>
+        </div>
+        <div class="thumbnails-list" id="thumbnailsList"></div>
+    </div>
+
+    <div class="settings-panel" id="settingsPanel">
+        <div class="panel-header">
+            <h3>⚙️ Настройки чтения</h3>
+            <button class="panel-close" id="closeSettings">✕</button>
+        </div>
+        <div class="settings-content">
+            <div class="settings-grid">
+                <div class="settings-labels">
+                    <span class="setting-label">Режим чтения</span>
+                    <span class="setting-label">Направление</span>
+                    <span class="setting-label">Фон страниц</span>
+                </div>
+                <div class="settings-controls">
+                    <div class="custom-dropdown full-width" id="readModeDropdown">
+                        <div class="custom-dropdown-trigger">
+                            <span class="dropdown-text">Одна страница</span>
+                            <svg class="dropdown-arrow" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M6 8.825L1.175 4L2.238 2.938L6 6.7L9.763 2.937L10.825 4L6 8.825Z" fill="currentColor"/>
+                            </svg>
+                        </div>
+                        <div class="custom-dropdown-menu">
+                            <div class="custom-dropdown-item" data-value="single">Одна страница</div>
+                            <div class="custom-dropdown-item" data-value="spread">Разворот (2 стр.)</div>
+                            <div class="custom-dropdown-item" data-value="vertical">Вертикальный</div>
+                        </div>
+                    </div>
+                    <div class="custom-dropdown full-width" id="readDirectionDropdown">
+                        <div class="custom-dropdown-trigger">
+                            <span class="dropdown-text">Справа налево (манга)</span>
+                            <svg class="dropdown-arrow" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M6 8.825L1.175 4L2.238 2.938L6 6.7L9.763 2.937L10.825 4L6 8.825Z" fill="currentColor"/>
+                            </svg>
+                        </div>
+                        <div class="custom-dropdown-menu">
+                            <div class="custom-dropdown-item" data-value="rtl">Справа налево (манга)</div>
+                            <div class="custom-dropdown-item" data-value="ltr">Слева направо (комикс)</div>
+                        </div>
+                    </div>
+                    <div class="custom-dropdown full-width" id="pageBgDropdown">
+                        <div class="custom-dropdown-trigger">
+                            <span class="dropdown-text">Тёмный</span>
+                            <svg class="dropdown-arrow" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M6 8.825L1.175 4L2.238 2.938L6 6.7L9.763 2.937L10.825 4L6 8.825Z" fill="currentColor"/>
+                            </svg>
+                        </div>
+                        <div class="custom-dropdown-menu">
+                            <div class="custom-dropdown-item" data-value="dark">Тёмный</div>
+                            <div class="custom-dropdown-item" data-value="light">Светлый</div>
+                            <div class="custom-dropdown-item" data-value="black">Чёрный</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div style="margin-top:8px;">
+                <button class="nav-btn" id="clearMangaProgressBtn" style="width:100%;justify-content:center;color:#ff8a7a;">🗑️ Сбросить прогресс манги</button>
+            </div>
+            <div>
+                <button class="nav-btn" id="removeMangaBtn" style="width:100%;justify-content:center;color:#ff8a7a;">🗑️ Удалить из библиотеки</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="modal-overlay" id="bookmarkModal">
+        <div class="modal">
+            <h3>🔖 Добавить закладку</h3>
+            <input type="text" id="bookmarkNote" placeholder="Заметка (необязательно)...">
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" id="bookmarkCancel">Отмена</button>
+                <button class="modal-btn confirm" id="bookmarkConfirm">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="categoryModal">
+        <div class="modal">
+            <h3>📂 Изменить категорию</h3>
+            <div class="custom-dropdown full-width" id="categoryDropdown">
+                <div class="custom-dropdown-trigger">
+                    <span class="dropdown-text">Планирую</span>
+                    <svg class="dropdown-arrow" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M6 8.825L1.175 4L2.238 2.938L6 6.7L9.763 2.937L10.825 4L6 8.825Z" fill="currentColor"/>
+                    </svg>
+                </div>
+                <div class="custom-dropdown-menu">
+                    <div class="custom-dropdown-item" data-value="planning">📋 Планирую</div>
+                    <div class="custom-dropdown-item" data-value="reading">📖 Читаю</div>
+                    <div class="custom-dropdown-item" data-value="completed">✅ Прочитано</div>
+                    <div class="custom-dropdown-item" data-value="dropped">❌ Брошено</div>
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" id="categoryCancel">Отмена</button>
+                <button class="modal-btn confirm" id="categoryConfirm">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-context-menu" id="cardContextMenu">
+        <button class="context-menu-item" id="ctxRead">📖 Читать</button>
+        <button class="context-menu-item" id="ctxCategory">📂 Изменить категорию</button>
+        <div class="context-menu-separator"></div>
+        <button class="context-menu-item danger" id="ctxRemove">🗑️ Удалить из библиотеки</button>
+    </div>
+
+    <script>
+    // ==================== ЭЛЕМЕНТЫ ====================
+    const libraryView = document.getElementById('libraryView');
+    const readerView = document.getElementById('readerView');
+    const mangaGrid = document.getElementById('mangaGrid');
+    const emptyLibrary = document.getElementById('emptyLibrary');
+    const categoryTabs = document.getElementById('categoryTabs');
+    const searchBox = document.getElementById('searchBox');
+    const addMangaBtn = document.getElementById('addMangaBtn');
+
+    const sortDropdown = document.getElementById('sortDropdown');
+    const sortDropdownTrigger = document.getElementById('sortDropdownTrigger');
+    const sortDropdownMenu = document.getElementById('sortDropdownMenu');
+    let currentSortValue = 'recent';
+
+    const readerArea = document.getElementById('readerArea');
+    const readerTitle = document.getElementById('readerTitle');
+    const readerInfo = document.getElementById('readerInfo');
+    const pageInfo = document.getElementById('pageInfo');
+    const readerProgressFill = document.getElementById('readerProgressFill');
+
+    const chaptersPanel = document.getElementById('chaptersPanel');
+    const chaptersList = document.getElementById('chaptersList');
+    const bookmarksPanel = document.getElementById('bookmarksPanel');
+    const bookmarksList = document.getElementById('bookmarksList');
+    const thumbnailsPanel = document.getElementById('thumbnailsPanel');
+    const thumbnailsList = document.getElementById('thumbnailsList');
+    const settingsPanel = document.getElementById('settingsPanel');
+    const overlay = document.getElementById('overlay');
+    const toast = document.getElementById('toast');
+
+    const bookmarkModal = document.getElementById('bookmarkModal');
+    const bookmarkNote = document.getElementById('bookmarkNote');
+    const categoryModal = document.getElementById('categoryModal');
+    const categoryDropdown = document.getElementById('categoryDropdown');
+    let categoryDropdownValue = 'planning';
+    const cardContextMenu = document.getElementById('cardContextMenu');
+
+    // ==================== КОНСТАНТЫ ====================
+    const DB_NAME = 'MangaReaderDB';
+    const DB_VERSION = 2;
+    let db = null;
+
+    const CATEGORIES = {
+        planning: { name: 'Планирую', icon: '📋', badge: 'badge-planning' },
+        reading: { name: 'Читаю', icon: '📖', badge: 'badge-reading' },
+        completed: { name: 'Прочитано', icon: '✅', badge: 'badge-completed' },
+        dropped: { name: 'Брошено', icon: '❌', badge: 'badge-dropped' }
+    };
+
+    const imageExtensions = new Set(['jpg','jpeg','png','gif','bmp','webp','avif','tiff']);
+
+    // ==================== СОСТОЯНИЕ ====================
+    let library = []; // [{id, name, folderHandle, category, chapters:[{name,pages:[handles]}], progress:{chapter,page,totalPages}, bookmarks:[], addedAt, lastRead}]
+    let currentMangaId = null;
+    let currentChapter = 0;
+    let currentPage = 0;
+    let readMode = 'single';
+    let readDirection = 'rtl';
+    let pageBg = 'dark';
+    let activeCategory = 'all';
+    let contextMenuTarget = null;
+
+    // ==================== IndexedDB ====================
+    function openDB() {
+        return new Promise((resolve, reject) => {
+            const request = indexedDB.open(DB_NAME, DB_VERSION);
+            request.onerror = () => reject(request.error);
+            request.onupgradeneeded = (e) => {
+                const database = e.target.result;
+                if (!database.objectStoreNames.contains('library')) {
+                    database.createObjectStore('library', { keyPath: 'id' });
+                }
+                if (!database.objectStoreNames.contains('settings')) {
+                    database.createObjectStore('settings', { keyPath: 'key' });
+                }
+            };
+            request.onsuccess = () => { db = request.result; resolve(db); };
+        });
+    }
+
+    function dbPut(store, data) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(store, 'readwrite');
+            const req = tx.objectStore(store).put(data);
+            req.onsuccess = () => resolve();
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    function dbGet(store, key) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(store, 'readonly');
+            const req = tx.objectStore(store).get(key);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    function dbDelete(store, key) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(store, 'readwrite');
+            const req = tx.objectStore(store).delete(key);
+            req.onsuccess = () => resolve();
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    function dbGetAll(store) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(store, 'readonly');
+            const req = tx.objectStore(store).getAll();
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    // ==================== УТИЛИТЫ ====================
+    function genId() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 5); }
+
+    function isImageFile(name) {
+        return imageExtensions.has(name.split('.').pop().toLowerCase());
+    }
+
+    function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('visible');
+        clearTimeout(toast._timeout);
+        toast._timeout = setTimeout(() => toast.classList.remove('visible'), 2000);
+    }
+
+    function closeAllPanels() {
+        chaptersPanel.classList.remove('open');
+        bookmarksPanel.classList.remove('open');
+        thumbnailsPanel.classList.remove('open');
+        settingsPanel.classList.remove('open');
+        overlay.classList.remove('visible');
+        cardContextMenu.classList.remove('visible');
+        thumbnailsList.innerHTML = '';
+        sortDropdownMenu.classList.remove('open');
+        sortDropdownTrigger.classList.remove('active');
+        document.querySelectorAll('.custom-dropdown-menu.open').forEach(menu => {
+            menu.classList.remove('open');
+            menu.previousElementSibling?.classList.remove('active');
+        });
+    }
+
+    function openPanel(panel) {
+        closeAllPanels();
+        panel.classList.add('open');
+        overlay.classList.add('visible');
+        if (panel === thumbnailsPanel) renderThumbnails();
+    }
+
+    // ==================== БИБЛИОТЕКА ====================
+    async function loadLibrary() {
+        library = await dbGetAll('library');
+        library.sort((a, b) => (b.lastRead || b.addedAt || 0) - (a.lastRead || a.addedAt || 0));
+    }
+
+    async function saveLibrary() {
+        for (const manga of library) {
+            await dbPut('library', manga);
+        }
+    }
+
+    async function addMangaToLibrary(folderHandle) {
+        const manga = {
+            id: genId(),
+            name: folderHandle.name,
+            folderHandle: folderHandle,
+            category: 'planning',
+            chapters: [],
+            volumes: [],
+            progress: { chapter: 0, page: 0, totalPages: 0 },
+            bookmarks: [],
+            addedAt: Date.now(),
+            lastRead: 0
+        };
+
+        const rootEntries = [];
+        for await (const entry of folderHandle.values()) rootEntries.push(entry);
+
+        const folders = rootEntries.filter(e => e.kind === 'directory');
+        const imageFiles = rootEntries.filter(e => e.kind === 'file' && isImageFile(e.name));
+
+        if (folders.length === 0 && imageFiles.length > 0) {
+            imageFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+            manga.pages = imageFiles;
+            manga.chapters = [];
+            manga.volumes = [];
+            manga.progress = { chapter: 0, page: 0, totalPages: imageFiles.length };
+
+            await dbPut('library', manga);
+            await loadLibrary();
+            renderLibrary();
+            showToast(`✅ Добавлено: ${manga.name}`);
+            return manga;
+        }
+
+        if (folders.length > 0) {
+            let hasVolumes = false;
+            for (const folder of folders) {
+                for await (const subEntry of folder.values()) {
+                    if (subEntry.kind === 'directory') {
+                        hasVolumes = true;
+                        break;
+                    }
+                }
+                if (hasVolumes) break;
+            }
+
+            if (hasVolumes) {
+                for (const volumeFolder of folders) {
+                    const volume = { name: volumeFolder.name, chapters: [], handle: volumeFolder };
+                    const subFolders = [];
+                    const volImageFiles = [];
+
+                    for await (const entry of volumeFolder.values()) {
+                        if (entry.kind === 'directory') {
+                            subFolders.push(entry);
+                        } else if (isImageFile(entry.name)) {
+                            volImageFiles.push(entry);
+                        }
+                    }
+
+                    if (subFolders.length > 0) {
+                        for (const chapterFolder of subFolders) {
+                            const chapter = { name: chapterFolder.name, pages: [], handle: chapterFolder };
+                            const files = [];
+                            for await (const entry of chapterFolder.values()) {
+                                if (entry.kind === 'file' && isImageFile(entry.name)) files.push(entry);
+                            }
+                            files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+                            chapter.pages = files;
+                            if (chapter.pages.length > 0) {
+                                volume.chapters.push(chapter);
+                                manga.chapters.push(chapter);
+                            }
+                        }
+                    } else if (volImageFiles.length > 0) {
+                        volImageFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+                        const ch = { name: volumeFolder.name, pages: volImageFiles, handle: volumeFolder };
+                        volume.chapters.push(ch);
+                        manga.chapters.push(ch);
+                    }
+
+                    if (volume.chapters.length > 0) manga.volumes.push(volume);
+                }
+            } else {
+                for (const folder of folders) {
+                    const chapter = { name: folder.name, pages: [], handle: folder };
+                    const files = [];
+                    for await (const entry of folder.values()) {
+                        if (entry.kind === 'file' && isImageFile(entry.name)) files.push(entry);
+                    }
+                    files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+                    chapter.pages = files;
+                    if (chapter.pages.length > 0) manga.chapters.push(chapter);
+                }
+                if (manga.chapters.length > 0) {
+                    manga.volumes.push({
+                        name: folderHandle.name,
+                        chapters: manga.chapters,
+                        handle: folderHandle
+                    });
+                }
+            }
+        } else if (imageFiles.length > 0) {
+            imageFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+            manga.chapters.push({ name: folderHandle.name, pages: imageFiles, handle: folderHandle });
+            manga.volumes.push({
+                name: folderHandle.name,
+                chapters: manga.chapters,
+                handle: folderHandle
+            });
+        }
+
+        if (manga.chapters.length === 0) {
+            showToast('Не найдено изображений');
+            return null;
+        }
+
+        manga.progress.totalPages = manga.chapters.reduce((s, c) => s + c.pages.length, 0);
+        const volCount = manga.volumes.length;
+        library.unshift(manga);
+        await dbPut('library', manga);
+        const chCount = manga.chapters.length;
+        const volText = volCount > 1 ? `${volCount} том. • ` : '';
+        showToast(`📚 "${manga.name}" добавлена (${volText}${chCount} глав)`);
+        renderLibrary();
+        return manga;
+    }
+
+    async function removeMangaFromLibrary(mangaId) {
+        const idx = library.findIndex(m => m.id === mangaId);
+        if (idx < 0) return;
+        const name = library[idx].name;
+        library.splice(idx, 1);
+        await dbDelete('library', mangaId);
+        showToast(`"${name}" удалена`);
+        renderLibrary();
+    }
+
+    async function changeMangaCategory(mangaId, category) {
+        const manga = library.find(m => m.id === mangaId);
+        if (!manga) return;
+        manga.category = category;
+        await dbPut('library', manga);
+        renderLibrary();
+        showToast(`Категория изменена на "${CATEGORIES[category].name}"`);
+    }
+
+    function getFilteredLibrary() {
+        let filtered = [...library];
+        const search = searchBox.value.toLowerCase().trim();
+
+        if (activeCategory !== 'all') {
+            filtered = filtered.filter(m => m.category === activeCategory);
+        }
+
+        if (search) {
+            filtered = filtered.filter(m => m.name.toLowerCase().includes(search));
+        }
+
+        const sort = currentSortValue;
+        switch (sort) {
+            case 'name': filtered.sort((a, b) => a.name.localeCompare(b.name)); break;
+            case 'progress': filtered.sort((a, b) => {
+                const pa = a.progress.totalPages > 0 ? (getPagesRead(a) / a.progress.totalPages) : 0;
+                const pb = b.progress.totalPages > 0 ? (getPagesRead(b) / b.progress.totalPages) : 0;
+                return pb - pa;
+            }); break;
+            case 'added': filtered.sort((a, b) => b.addedAt - a.addedAt); break;
+            case 'recent': default: filtered.sort((a, b) => (b.lastRead || b.addedAt || 0) - (a.lastRead || a.addedAt || 0)); break;
+        }
+
+        return filtered;
+    }
+
+    function getPagesRead(manga) {
+        if (!manga.lastRead || manga.lastRead === 0) return 0;
+
+        if (manga.pages && manga.pages.length > 0) {
+            return (manga.progress.page || 0) + 1;
+        }
+
+        let count = 0;
+        for (let i = 0; i < manga.chapters.length; i++) {
+            if (i < manga.progress.chapter) count += manga.chapters[i].pages.length;
+            else if (i === manga.progress.chapter) count += (manga.progress.page || 0) + 1;
+        }
+        return count;
+    }
+
+    function getVolumeForChapter(manga, flatChapterIdx) {
+        const volumes = manga.volumes || [];
+        let chOffset = 0;
+        for (let v = 0; v < volumes.length; v++) {
+            const vol = volumes[v];
+            const volChCount = vol.chapters ? vol.chapters.length : 0;
+            if (flatChapterIdx >= chOffset && flatChapterIdx < chOffset + volChCount) {
+                return { volumeIdx: v, volumeName: vol.name, chapterIdxInVolume: flatChapterIdx - chOffset };
+            }
+            chOffset += volChCount;
+        }
+        return { volumeIdx: 0, volumeName: '', chapterIdxInVolume: flatChapterIdx };
+    }
+
+    function getVolumeReadProgress(manga, volIdx) {
+        const volumes = manga.volumes || [];
+        if (!volumes[volIdx] || !volumes[volIdx].chapters) return { read: false, percent: 0 };
+        const vol = volumes[volIdx];
+        let startIdx = 0;
+        for (let v = 0; v < volIdx; v++) {
+            startIdx += (volumes[v].chapters ? volumes[v].chapters.length : 0);
+        }
+        const endIdx = startIdx + vol.chapters.length;
+        const totalInVol = vol.chapters.reduce((s, c) => s + c.pages.length, 0);
+        let readInVol = 0;
+        for (let i = startIdx; i < endIdx; i++) {
+            if (i < manga.progress.chapter) {
+                readInVol += manga.chapters[i].pages.length;
+            } else if (i === manga.progress.chapter) {
+                readInVol += manga.progress.page + 1;
+            }
+        }
+        return {
+            read: totalInVol > 0 && readInVol >= totalInVol,
+            percent: totalInVol > 0 ? Math.round((readInVol / totalInVol) * 100) : 0
+        };
+    }
+
+    function getVolumeChapterGlobalIdx(manga, volIdx, chIdxInVolume) {
+        let idx = 0;
+        for (let v = 0; v < volIdx; v++) {
+            idx += (manga.volumes[v].chapters ? manga.volumes[v].chapters.length : 0);
+        }
+        return idx + chIdxInVolume;
+    }
+
+    function isPotentialCover(name) {
+        const baseName = name.split('.').slice(0, -1).join('.');
+        const digits = baseName.replace(/[^0-9]/g, '');
+        return digits.length === 0 || /^0+$/.test(digits);
+    }
+
+    function findCoverInFolder(fileHandles) {
+        const covers = fileHandles.filter(f => isPotentialCover(f.name));
+        if (covers.length > 0) return covers[covers.length - 1];
+        return fileHandles[0];
+    }
+
+    async function getCoverHandle(manga) {
+        if (manga.pages && manga.pages.length > 0) {
+            return findCoverInFolder(manga.pages);
+        }
+
+        if (manga.folderHandle) {
+            const rootImages = [];
+            for await (const entry of manga.folderHandle.values()) {
+                if (entry.kind === 'file' && isImageFile(entry.name)) {
+                    rootImages.push(entry);
+                }
+            }
+            if (rootImages.length > 0) {
+                rootImages.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+                const cover = findCoverInFolder(rootImages);
+                return cover;
+            }
+        }
+
+        if (manga.volumes && manga.volumes.length > 1) {
+            for (let v = manga.volumes.length - 1; v >= 0; v--) {
+                const vol = manga.volumes[v];
+                if (vol.chapters && vol.chapters.length > 0) {
+                    const firstCh = vol.chapters[0];
+                    if (firstCh.pages && firstCh.pages.length > 0) {
+                        const cover = findCoverInFolder(firstCh.pages);
+                        return cover;
+                    }
+                }
+            }
+        }
+
+        if (manga.chapters.length > 0) {
+            const ch = manga.chapters[0];
+            if (ch.pages && ch.pages.length > 0) {
+                const cover = findCoverInFolder(ch.pages);
+                return cover;
+            }
+        }
+
+        return null;
+    }
+
+    function renderLibrary() {
+        const filtered = getFilteredLibrary();
+        mangaGrid.innerHTML = '';
+
+        if (filtered.length === 0) {
+            mangaGrid.style.display = 'none';
+            emptyLibrary.style.display = 'flex';
+            if (library.length > 0 && searchBox.value) {
+                emptyLibrary.querySelector('.text').textContent = 'Ничего не найдено';
+                emptyLibrary.querySelector('.hint').textContent = 'Попробуйте другой запрос';
+            } else if (library.length > 0 && activeCategory !== 'all') {
+                emptyLibrary.querySelector('.text').textContent = `Нет манги в "${CATEGORIES[activeCategory]?.name}"`;
+                emptyLibrary.querySelector('.hint').textContent = 'Измените фильтр категории';
+            } else {
+                emptyLibrary.querySelector('.text').textContent = 'Библиотека пуста';
+                emptyLibrary.querySelector('.hint').textContent = 'Добавьте мангу, выбрав папку с главами';
+            }
+        } else {
+            mangaGrid.style.display = 'grid';
+            emptyLibrary.style.display = 'none';
+
+            filtered.forEach(manga => {
+                const card = document.createElement('div');
+                card.className = 'manga-card';
+                card.dataset.id = manga.id;
+
+                const pagesRead = getPagesRead(manga);
+                const progressPercent = manga.progress.totalPages > 0 ? Math.round((pagesRead / manga.progress.totalPages) * 100) : 0;
+
+                const cover = document.createElement('div');
+                cover.className = 'manga-cover';
+
+                const badge = document.createElement('div');
+                badge.className = `manga-category-badge ${CATEGORIES[manga.category]?.badge || ''}`;
+                badge.textContent = CATEGORIES[manga.category]?.name || '';
+                cover.appendChild(badge);
+
+                (async () => {
+                    const coverHandle = await getCoverHandle(manga);
+                    if (coverHandle) {
+                        try {
+                            const url = await loadBlobUrl(coverHandle);
+                            const img = document.createElement('img');
+                            img.src = url;
+                            img.draggable = false;
+                            cover.appendChild(img);
+                        } catch (e) {
+                            cover.innerHTML += '<span class="placeholder">🖼️</span>';
+                        }
+                    } else {
+                        cover.innerHTML += '<span class="placeholder">📖</span>';
+                    }
+                })();
+                card.appendChild(cover);
+
+                const info = document.createElement('div');
+                info.className = 'manga-info';
+
+                const title = document.createElement('div');
+                title.className = 'manga-title';
+                title.textContent = manga.name;
+                title.title = manga.name;
+                info.appendChild(title);
+
+                const progBar = document.createElement('div');
+                progBar.className = 'manga-progress-bar';
+                const fill = document.createElement('div');
+                fill.className = 'fill';
+                fill.style.width = progressPercent + '%';
+                progBar.appendChild(fill);
+                info.appendChild(progBar);
+
+                const stats = document.createElement('div');
+                stats.className = 'manga-stats';
+
+                if (manga.pages && manga.pages.length > 0) {
+                    const isRead = manga.lastRead && manga.lastRead > 0;
+                    const currentPage = (manga.progress.page || 0) + 1;
+                    if (isRead) {
+                        stats.innerHTML = `<span class="current">${progressPercent}% • Стр. ${currentPage}</span><span class="total">${manga.pages.length} стр.</span>`;
+                    } else {
+                        stats.innerHTML = `<span class="current">0%</span><span class="total">${manga.pages.length} стр.</span>`;
+                    }
+                } else {
+                    const volCount = (manga.volumes && manga.volumes.length > 1) ? manga.volumes.length : 0;
+                    const isRead = manga.lastRead && manga.lastRead > 0;
+
+                    if (isRead && manga.progress.chapter >= 0) {
+                        let chNum = manga.progress.chapter + 1;
+                        let pageNum = (manga.progress.page || 0) + 1;
+
+                        let volNum = '';
+                        if (manga.volumes && manga.volumes.length > 1) {
+                            let chOffset = 0;
+                            for (let v = 0; v < manga.volumes.length; v++) {
+                                const volChCount = manga.volumes[v].chapters ? manga.volumes[v].chapters.length : 0;
+                                if (manga.progress.chapter >= chOffset && manga.progress.chapter < chOffset + volChCount) {
+                                    volNum = `Т.${v + 1} `;
+                                    break;
+                                }
+                                chOffset += volChCount;
+                            }
+                        }
+
+                        stats.innerHTML = `<span class="current">${progressPercent}% • Гл.${chNum} • Стр.${pageNum}</span><span class="total">${volNum}${manga.chapters.length} гл. • ${manga.progress.totalPages} стр.</span>`;
+                    } else {
+                        const volLabel = volCount > 0 ? `${volCount} т. • ` : '';
+                        stats.innerHTML = `<span class="current">0%</span><span class="total">${volLabel}${manga.chapters.length} гл. • ${manga.progress.totalPages} стр.</span>`;
+                    }
+                }
+                info.appendChild(stats);
+
+                card.appendChild(info);
+
+                card.addEventListener('click', () => openManga(manga.id));
+
+                card.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    contextMenuTarget = manga.id;
+                    cardContextMenu.style.left = e.clientX + 'px';
+                    cardContextMenu.style.top = e.clientY + 'px';
+                    cardContextMenu.classList.add('visible');
+                });
+
+                mangaGrid.appendChild(card);
+            });
+        }
+
+        renderCategoryTabs();
+    }
+
+    function renderCategoryTabs() {
+        categoryTabs.innerHTML = '';
+
+        const allBtn = document.createElement('button');
+        allBtn.className = 'category-tab' + (activeCategory === 'all' ? ' active' : '');
+        allBtn.innerHTML = `📚 Все <span class="count">${library.length}</span>`;
+        allBtn.addEventListener('click', () => { activeCategory = 'all'; renderLibrary(); });
+        categoryTabs.appendChild(allBtn);
+
+        for (const [key, cat] of Object.entries(CATEGORIES)) {
+            const count = library.filter(m => m.category === key).length;
+            const btn = document.createElement('button');
+            btn.className = 'category-tab' + (activeCategory === key ? ' active' : '');
+            btn.innerHTML = `${cat.icon} ${cat.name} <span class="count">${count}</span>`;
+            btn.addEventListener('click', () => { activeCategory = key; renderLibrary(); });
+            categoryTabs.appendChild(btn);
+        }
+    }
+
+    // ==================== ОТКРЫТИЕ МАНГИ ====================
+    async function openManga(mangaId) {
+        currentMangaId = mangaId;
+        const manga = library.find(m => m.id === mangaId);
+        if (!manga) return;
+
+        if (manga.pages && manga.pages.length > 0) {
+            currentChapter = -1;
+            currentPage = manga.progress.page || 0;
+            if (currentPage >= manga.pages.length) currentPage = manga.pages.length - 1;
+        } else {
+            currentChapter = manga.progress.chapter || 0;
+            currentPage = manga.progress.page || 0;
+            if (currentChapter >= manga.chapters.length) currentChapter = manga.chapters.length - 1;
+            if (manga.chapters[currentChapter] && currentPage >= manga.chapters[currentChapter].pages.length) {
+                currentPage = manga.chapters[currentChapter].pages.length - 1;
+            }
+        }
+
+        libraryView.classList.add('hidden');
+        readerView.classList.add('active');
+
+        readerTitle.textContent = manga.name;
+        renderReader();
+    }
+
+    function backToLibrary() {
+        libraryView.classList.remove('hidden');
+        readerView.classList.remove('active');
+        closeAllPanels();
+        currentMangaId = null;
+        renderLibrary();
+    }
+
+    // ==================== РЕНДЕР ЧИТАЛКИ ====================
+    async function loadBlobUrl(fileHandle) {
+        const file = await fileHandle.getFile();
+        return URL.createObjectURL(file);
+    }
+
+    async function renderReader() {
+        readerArea.innerHTML = '';
+        const manga = library.find(m => m.id === currentMangaId);
+        if (!manga) return;
+
+        if (currentChapter === -1 && manga.pages && manga.pages.length > 0) {
+            if (currentPage < 0) currentPage = 0;
+            if (currentPage >= manga.pages.length) currentPage = manga.pages.length - 1;
+
+            manga.progress.chapter = 0;
+            manga.progress.page = currentPage;
+            manga.lastRead = Date.now();
+            await dbPut('library', manga);
+
+            readerInfo.textContent = `Стр. ${currentPage + 1}/${manga.pages.length}`;
+            pageInfo.textContent = `${currentPage + 1} / ${manga.pages.length}`;
+            const totalP = manga.pages.length;
+            readerProgressFill.style.width = Math.round(((currentPage + 1) / totalP) * 100) + '%';
+
+            document.getElementById('btnChapters').style.display = 'none';
+
+            if (readMode === 'vertical') {
+                await renderVertical({ pages: manga.pages });
+            } else if (readMode === 'spread') {
+                await renderSpread({ pages: manga.pages });
+            } else {
+                await renderSingle({ pages: manga.pages });
+            }
+        } else {
+            if (manga.chapters.length === 0) return;
+            const chapter = manga.chapters[currentChapter];
+            if (!chapter) return;
+
+            if (currentPage < 0) currentPage = 0;
+            if (currentPage >= chapter.pages.length) currentPage = chapter.pages.length - 1;
+
+            manga.progress.chapter = currentChapter;
+            manga.progress.page = currentPage;
+            manga.lastRead = Date.now();
+            await dbPut('library', manga);
+
+            const volInfo = getVolumeForChapter(manga, currentChapter);
+            const hasVolumes = (manga.volumes && manga.volumes.length > 1);
+            const locationText = hasVolumes ? `${volInfo.volumeName} • ${chapter.name} • Стр. ${currentPage + 1}/${chapter.pages.length}` : `${chapter.name} • Стр. ${currentPage + 1}/${chapter.pages.length}`;
+            readerInfo.textContent = locationText;
+            pageInfo.textContent = `${currentPage + 1} / ${chapter.pages.length}`;
+            const totalP = manga.progress.totalPages;
+            const pagesRead = getPagesRead(manga);
+            readerProgressFill.style.width = (totalP > 0 ? Math.round((pagesRead / totalP) * 100) : 0) + '%';
+
+            document.getElementById('btnChapters').style.display = '';
+
+            if (readMode === 'vertical') {
+                await renderVertical(chapter);
+            } else if (readMode === 'spread') {
+                await renderSpread(chapter);
+            } else {
+                await renderSingle(chapter);
+            }
+        }
+
+        applyBackground();
+        renderChaptersList();
+        updateThumbnailHighlight();
+        renderBookmarks();
+    }
+
+    async function renderSingle(chapter) {
+        readerArea.className = 'reader-area';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'reader-single';
+
+        const blobUrl = await loadBlobUrl(chapter.pages[currentPage]);
+        const img = document.createElement('img');
+        img.src = blobUrl;
+        img.draggable = false;
+        wrapper.appendChild(img);
+
+        const zones = document.createElement('div');
+        zones.className = 'click-zones';
+        const left = document.createElement('div');
+        left.className = 'click-zone';
+        left.addEventListener('click', () => navigate(readDirection === 'rtl' ? -1 : 1));
+        const right = document.createElement('div');
+        right.className = 'click-zone';
+        right.addEventListener('click', () => navigate(readDirection === 'rtl' ? 1 : -1));
+        zones.appendChild(left);
+        zones.appendChild(right);
+        wrapper.appendChild(zones);
+        readerArea.appendChild(wrapper);
+    }
+
+    async function renderSpread(chapter) {
+        readerArea.className = 'reader-area';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'reader-spread';
+
+        const spreadCount = 2;
+        const startIdx = Math.max(0, Math.min(currentPage, chapter.pages.length - spreadCount));
+        const indices = [];
+        for (let i = 0; i < spreadCount; i++) {
+            const idx = startIdx + i;
+            if (idx < chapter.pages.length) indices.push(idx);
+        }
+
+        const ordered = readDirection === 'rtl' ? [...indices].reverse() : indices;
+        for (const idx of ordered) {
+            const blobUrl = await loadBlobUrl(chapter.pages[idx]);
+            const pageWrapper = document.createElement('div');
+            pageWrapper.className = 'page-label-wrapper';
+
+            const img = document.createElement('img');
+            img.src = blobUrl;
+            img.alt = `Стр. ${idx + 1}`;
+            img.draggable = false;
+            pageWrapper.appendChild(img);
+
+            const label = document.createElement('div');
+            label.className = 'page-label';
+            label.textContent = `${idx + 1}`;
+            pageWrapper.appendChild(label);
+
+            wrapper.appendChild(pageWrapper);
+        }
+
+        const zones = document.createElement('div');
+        zones.className = 'click-zones';
+        const left = document.createElement('div');
+        left.className = 'click-zone';
+        left.addEventListener('click', () => navigate(readDirection === 'rtl' ? -spreadCount : spreadCount));
+        const right = document.createElement('div');
+        right.className = 'click-zone';
+        right.addEventListener('click', () => navigate(readDirection === 'rtl' ? spreadCount : -spreadCount));
+        zones.appendChild(left);
+        zones.appendChild(right);
+        wrapper.appendChild(zones);
+        readerArea.appendChild(wrapper);
+    }
+
+    async function renderVertical(chapter) {
+        readerArea.className = 'reader-area';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'reader-vertical';
+        const container = document.createElement('div');
+        container.className = 'pages-container';
+
+        for (const page of chapter.pages) {
+            const blobUrl = await loadBlobUrl(page);
+            const img = document.createElement('img');
+            img.src = blobUrl;
+            img.draggable = false;
+            container.appendChild(img);
+        }
+
+        wrapper.appendChild(container);
+        readerArea.appendChild(wrapper);
+
+        requestAnimationFrame(() => {
+            const imgs = container.querySelectorAll('img');
+            if (imgs[currentPage]) imgs[currentPage].scrollIntoView({ block: 'start' });
+        });
+
+        wrapper.addEventListener('scroll', () => {
+            const imgs = container.querySelectorAll('img');
+            let closest = 0, dist = Infinity;
+            const top = wrapper.scrollTop;
+            imgs.forEach((img, i) => {
+                const d = Math.abs(img.offsetTop - top);
+                if (d < dist) { dist = d; closest = i; }
+            });
+            if (closest !== currentPage) {
+                currentPage = closest;
+                const manga = library.find(m => m.id === currentMangaId);
+                if (manga) {
+                    manga.progress.chapter = currentChapter;
+                    manga.progress.page = currentPage;
+                    manga.lastRead = Date.now();
+                    dbPut('library', manga);
+                }
+                renderReader();
+            }
+        });
+    }
+
+    function applyBackground() {
+        const colors = { dark: '#0b0b0f', light: '#e8e8f0', black: '#000000' };
+        readerArea.style.background = colors[pageBg] || colors.dark;
+    }
+
+    // ==================== НАВИГАЦИЯ ====================
+    function navigate(delta) {
+        const manga = library.find(m => m.id === currentMangaId);
+        if (!manga) return;
+
+        if (currentChapter === -1 && manga.pages) {
+            const step = readMode === 'spread' ? (delta > 0 ? 2 : -2) : delta;
+            const newPage = currentPage + step;
+            if (newPage >= 0 && newPage < manga.pages.length) {
+                currentPage = newPage;
+                renderReader();
+            }
+            return;
+        }
+
+        const chapter = manga.chapters[currentChapter];
+
+        const step = readMode === 'spread' ? (delta > 0 ? 2 : -2) : delta;
+        const newPage = currentPage + step;
+
+        if (newPage >= 0 && newPage < chapter.pages.length) {
+            currentPage = newPage;
+            renderReader();
+        } else if (newPage < 0 && currentChapter > 0) {
+            currentChapter--;
+            currentPage = manga.chapters[currentChapter].pages.length - 1;
+            renderReader();
+            const vol = getVolumeForChapter(manga, currentChapter);
+            const hasV = (manga.volumes && manga.volumes.length > 1);
+            const name = hasV ? `${vol.volumeName} • ${manga.chapters[currentChapter].name}` : manga.chapters[currentChapter].name;
+            showToast(`← ${name}`);
+        } else if (newPage >= chapter.pages.length && currentChapter < manga.chapters.length - 1) {
+            currentChapter++;
+            currentPage = 0;
+            renderReader();
+            const vol = getVolumeForChapter(manga, currentChapter);
+            const hasV = (manga.volumes && manga.volumes.length > 1);
+            const name = hasV ? `${vol.volumeName} • ${manga.chapters[currentChapter].name}` : manga.chapters[currentChapter].name;
+            showToast(`${name} →`);
+        }
+    }
+
+    function goToChapter(idx) {
+        const manga = library.find(m => m.id === currentMangaId);
+        if (!manga || idx < 0 || idx >= manga.chapters.length) return;
+        currentChapter = idx;
+        currentPage = 0;
+        renderReader();
+        closeAllPanels();
+    }
+
+    function goToPage(idx) {
+        const manga = library.find(m => m.id === currentMangaId);
+        if (!manga) return;
+
+        if (currentChapter === -1 && manga.pages) {
+            if (idx < 0 || idx >= manga.pages.length) return;
+            currentPage = idx;
+            renderReader();
+            return;
+        }
+
+        if (idx < 0 || idx >= manga.chapters[currentChapter].pages.length) return;
+        currentPage = idx;
+        renderReader();
+    }
+
+    // ==================== СПИСОК ГЛАВ ====================
+    function renderChaptersList() {
+        const manga = library.find(m => m.id === currentMangaId);
+        if (!manga) return;
+        chaptersList.innerHTML = '';
+
+        if (currentChapter === -1) {
+            const info = document.createElement('div');
+            info.style.cssText = 'padding:16px;text-align:center;color:#888;font-size:0.85rem;';
+            info.textContent = 'Все страницы';
+            chaptersList.appendChild(info);
+            return;
+        }
+
+        const volumes = manga.volumes || [];
+        const hasVolumes = volumes.length > 1;
+
+        if (!hasVolumes) {
+            manga.chapters.forEach((ch, idx) => {
+                const item = document.createElement('div');
+                item.className = 'chapter-item';
+                if (idx === currentChapter) item.classList.add('active');
+                if (idx < currentChapter) item.classList.add('read');
+
+                const name = document.createElement('span');
+                name.className = 'chapter-name';
+                name.textContent = ch.name;
+                item.appendChild(name);
+
+                const count = document.createElement('span');
+                count.className = 'chapter-pages-count';
+                count.textContent = `${ch.pages.length} стр.`;
+                item.appendChild(count);
+
+                item.addEventListener('click', () => goToChapter(idx));
+                chaptersList.appendChild(item);
+            });
+            return;
+        }
+
+        let globalChIdx = 0;
+        volumes.forEach((vol, volIdx) => {
+            const volProgress = getVolumeReadProgress(manga, volIdx);
+            const volChapters = vol.chapters || [];
+            const isRead = volProgress.read;
+
+            const group = document.createElement('div');
+            group.className = 'volume-group';
+
+            const header = document.createElement('div');
+            header.className = 'volume-header';
+            header.dataset.volumeIdx = volIdx;
+
+            const toggleIcon = document.createElement('span');
+            toggleIcon.className = 'vol-toggle';
+            toggleIcon.textContent = '▼';
+
+            const volName = document.createElement('span');
+            volName.className = 'vol-name';
+            volName.textContent = vol.name;
+
+            const volStatus = document.createElement('span');
+            volStatus.className = 'vol-status';
+            volStatus.textContent = isRead ? '✓' : `${volProgress.percent}%`;
+
+            header.appendChild(toggleIcon);
+            header.appendChild(volName);
+            header.appendChild(volStatus);
+
+            const progBar = document.createElement('div');
+            progBar.className = 'volume-progress-bar';
+            const fill = document.createElement('div');
+            fill.className = 'fill';
+            fill.style.width = volProgress.percent + '%';
+            progBar.appendChild(fill);
+
+            const chContainer = document.createElement('div');
+            chContainer.className = 'volume-chapters';
+
+            volChapters.forEach((ch, chIdxInVol) => {
+                const globalIdx = globalChIdx;
+                const item = document.createElement('div');
+                item.className = 'chapter-item';
+                if (globalIdx === currentChapter) item.classList.add('active');
+                if (globalIdx < currentChapter) item.classList.add('read');
+
+                const name = document.createElement('span');
+                name.className = 'chapter-name';
+                name.textContent = ch.name;
+                item.appendChild(name);
+
+                const count = document.createElement('span');
+                count.className = 'chapter-pages-count';
+                count.textContent = `${ch.pages.length} стр.`;
+                item.appendChild(count);
+
+                item.addEventListener('click', () => goToChapter(globalIdx));
+                chContainer.appendChild(item);
+                globalChIdx++;
+            });
+
+            header.addEventListener('click', () => {
+                const isCollapsed = chContainer.classList.toggle('collapsed');
+                header.classList.toggle('collapsed', isCollapsed);
+            });
+
+            volStatus.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!isRead) {
+                    let startIdx = 0;
+                    for (let v = 0; v < volIdx; v++) {
+                        startIdx += (volumes[v].chapters ? volumes[v].chapters.length : 0);
+                    }
+                    manga.progress.chapter = startIdx + volChapters.length - 1;
+                    manga.progress.page = volChapters[volChapters.length - 1].pages.length - 1;
+                    dbPut('library', manga);
+                    renderChaptersList();
+                    showToast(`${vol.name} отмечен как прочитанный`);
+                }
+            });
+            volStatus.style.cursor = 'pointer';
+
+            group.appendChild(header);
+            group.appendChild(progBar);
+            group.appendChild(chContainer);
+            chaptersList.appendChild(group);
+        });
+    }
+
+    // ==================== МИНИАТЮРЫ ====================
+    async function renderThumbnails() {
+        const manga = library.find(m => m.id === currentMangaId);
+        if (!manga || readMode === 'vertical') {
+            thumbnailsPanel.classList.remove('open');
+            return;
+        }
+
+        if (currentChapter === -1 && manga.pages) {
+            await renderThumbnailsForPages(manga.pages);
+            return;
+        }
+
+        const chapter = manga.chapters[currentChapter];
+        if (!chapter) return;
+        await renderThumbnailsForChapter(chapter);
+    }
+
+    async function renderThumbnailsForPages(pages) {
+        thumbnailsList.innerHTML = '';
+        const isSpread = readMode === 'spread';
+
+        for (let i = 0; i < pages.length; i++) {
+            const item = document.createElement('div');
+            item.className = 'thumbnail-item';
+
+            if (isSpread) {
+                const currentSpreadFirst = Math.floor(currentPage / 2) * 2;
+                const currentSpreadSecond = currentSpreadFirst + 1 < pages.length ? currentSpreadFirst + 1 : currentSpreadFirst;
+                const isCurrentSpread = i === currentSpreadFirst || i === currentSpreadSecond;
+                if (isCurrentSpread) item.classList.add('active');
+
+                const spreadFirst = Math.floor(i / 2) * 2;
+                item.addEventListener('click', () => {
+                    const clickedSpreadFirst = Math.floor(i / 2) * 2;
+                    const currentSpreadFirst = Math.floor(currentPage / 2) * 2;
+                    if (clickedSpreadFirst !== currentSpreadFirst) {
+                        currentPage = clickedSpreadFirst;
+                        renderReader();
+                    }
+                });
+            } else {
+                if (i === currentPage) item.classList.add('active');
+                item.addEventListener('click', () => {
+                    currentPage = i;
+                    renderReader();
+                });
+            }
+
+            try {
+                const url = await loadBlobUrl(pages[i]);
+                const img = document.createElement('img');
+                img.src = url;
+                img.draggable = false;
+                item.appendChild(img);
+            } catch (e) {}
+
+            const num = document.createElement('div');
+            num.className = 'thumb-num';
+            num.textContent = i + 1;
+            item.appendChild(num);
+
+            thumbnailsList.appendChild(item);
+        }
+
+        requestAnimationFrame(() => scrollToActiveThumbnail());
+    }
+
+    async function renderThumbnailsForChapter(chapter) {
+        thumbnailsList.innerHTML = '';
+        const isSpread = readMode === 'spread';
+
+        for (let i = 0; i < chapter.pages.length; i++) {
+            const item = document.createElement('div');
+            item.className = 'thumbnail-item';
+
+            if (isSpread) {
+                const currentSpreadFirst = Math.floor(currentPage / 2) * 2;
+                const currentSpreadSecond = currentSpreadFirst + 1 < chapter.pages.length ? currentSpreadFirst + 1 : currentSpreadFirst;
+                const isCurrentSpread = i === currentSpreadFirst || i === currentSpreadSecond;
+                if (isCurrentSpread) item.classList.add('active');
+
+                const spreadFirst = Math.floor(i / 2) * 2;
+                item.addEventListener('click', () => {
+                    const clickedSpreadFirst = Math.floor(i / 2) * 2;
+                    const currentSpreadFirst = Math.floor(currentPage / 2) * 2;
+                    if (clickedSpreadFirst !== currentSpreadFirst) {
+                        goToPage(clickedSpreadFirst);
+                    }
+                });
+            } else {
+                if (i === currentPage) item.classList.add('active');
+                item.addEventListener('click', () => goToPage(i));
+            }
+
+            try {
+                const url = await loadBlobUrl(chapter.pages[i]);
+                const img = document.createElement('img');
+                img.src = url;
+                img.draggable = false;
+                item.appendChild(img);
+            } catch (e) {}
+
+            const num = document.createElement('div');
+            num.className = 'thumb-num';
+            num.textContent = i + 1;
+            item.appendChild(num);
+
+            thumbnailsList.appendChild(item);
+        }
+
+        requestAnimationFrame(() => {
+            scrollToActiveThumbnail();
+        });
+    }
+
+    function updateThumbnailHighlight() {
+        if (!thumbnailsPanel.classList.contains('open')) return;
+
+        const isSpread = readMode === 'spread';
+        const items = thumbnailsList.querySelectorAll('.thumbnail-item');
+
+        if (isSpread) {
+            const currentSpreadFirst = Math.floor(currentPage / 2) * 2;
+            const currentSpreadSecond = currentSpreadFirst + 1 < items.length ? currentSpreadFirst + 1 : currentSpreadFirst;
+            items.forEach((item, i) => {
+                item.classList.toggle('active', i === currentSpreadFirst || i === currentSpreadSecond);
+            });
+        } else {
+            items.forEach((item, i) => {
+                item.classList.toggle('active', i === currentPage);
+            });
+        }
+
+        scrollToActiveThumbnail();
+    }
+
+    function scrollToActiveThumbnail() {
+        const active = thumbnailsList.querySelector('.thumbnail-item.active');
+        if (active) {
+            const panelRect = thumbnailsPanel.getBoundingClientRect();
+            const activeRect = active.getBoundingClientRect();
+            const scrollLeft = thumbnailsList.scrollLeft;
+            const target = scrollLeft + activeRect.left - panelRect.left - (panelRect.width / 2) + (activeRect.width / 2);
+            thumbnailsList.scrollTo({ left: target, behavior: 'smooth' });
+        }
+    }
+
+    // ==================== ЗАКЛАДКИ ====================
+    function renderBookmarks() {
+        const manga = library.find(m => m.id === currentMangaId);
+        bookmarksList.innerHTML = '';
+        if (!manga || !manga.bookmarks || manga.bookmarks.length === 0) {
+            bookmarksList.innerHTML = '<div style="text-align:center;color:#666;padding:2rem;font-size:0.85rem;">Нет закладок</div>';
+            return;
+        }
+
+        manga.bookmarks.forEach((bm, idx) => {
+            const item = document.createElement('div');
+            item.className = 'bookmark-item';
+
+            const info = document.createElement('div');
+            info.className = 'bookmark-info';
+
+            const loc = document.createElement('div');
+            loc.className = 'bookmark-location';
+            const hasVolumes = (manga.volumes && manga.volumes.length > 1);
+            const isNoChapters = (bm.chapter === 'Все страницы');
+            const locText = isNoChapters ? `Стр. ${bm.page + 1}` : (hasVolumes && bm.volume ? `${bm.volume} • ${bm.chapter} • Стр. ${bm.page + 1}` : `${bm.chapter} • Стр. ${bm.page + 1}`);
+            loc.textContent = locText;
+            info.appendChild(loc);
+
+            if (bm.note) {
+                const note = document.createElement('div');
+                note.className = 'bookmark-note';
+                note.textContent = bm.note;
+                info.appendChild(note);
+            }
+
+            item.appendChild(info);
+
+            const del = document.createElement('button');
+            del.className = 'bookmark-delete';
+            del.textContent = '✕';
+            del.addEventListener('click', (e) => {
+                e.stopPropagation();
+                manga.bookmarks.splice(idx, 1);
+                dbPut('library', manga);
+                renderBookmarks();
+            });
+            item.appendChild(del);
+
+            item.addEventListener('click', () => {
+                if (bm.chapter === 'Все страницы') {
+                    currentChapter = -1;
+                    currentPage = bm.page;
+                    renderReader();
+                    closeAllPanels();
+                    return;
+                }
+
+                const chIdx = manga.chapters.findIndex(c => c.name === bm.chapter);
+                if (chIdx >= 0) {
+                    currentChapter = chIdx;
+                    currentPage = bm.page;
+                    renderReader();
+                    closeAllPanels();
+                }
+            });
+
+            bookmarksList.appendChild(item);
+        });
+    }
+
+    function addBookmark(note = '') {
+        const manga = library.find(m => m.id === currentMangaId);
+        if (!manga) return;
+        if (!manga.bookmarks) manga.bookmarks = [];
+
+        if (currentChapter === -1) {
+            const exists = manga.bookmarks.findIndex(b => b.chapter === 'Все страницы' && b.page === currentPage);
+            if (exists >= 0) {
+                manga.bookmarks[exists].note = note;
+                showToast('Закладка обновлена');
+            } else {
+                manga.bookmarks.push({
+                    chapter: 'Все страницы',
+                    volume: '',
+                    page: currentPage,
+                    note,
+                    timestamp: Date.now()
+                });
+                showToast('🔖 Закладка сохранена');
+            }
+            dbPut('library', manga);
+            renderBookmarks();
+            return;
+        }
+
+        const chapter = manga.chapters[currentChapter];
+        if (!chapter) return;
+
+        const volInfo = getVolumeForChapter(manga, currentChapter);
+        const exists = manga.bookmarks.findIndex(b => b.chapter === chapter.name && b.page === currentPage);
+        if (exists >= 0) {
+            manga.bookmarks[exists].note = note;
+            showToast('Закладка обновлена');
+        } else {
+            manga.bookmarks.push({
+                chapter: chapter.name,
+                volume: volInfo.volumeName || '',
+                page: currentPage,
+                note,
+                timestamp: Date.now()
+            });
+            showToast('🔖 Закладка сохранена');
+        }
+        dbPut('library', manga);
+        renderBookmarks();
+    }
+
+    // ==================== КЛАВИАТУРА ====================
+    document.addEventListener('keydown', (e) => {
+        if (!currentMangaId) return;
+        if (bookmarkModal.classList.contains('visible') || categoryModal.classList.contains('visible')) return;
+
+        switch (e.key) {
+            case 'ArrowRight': e.preventDefault(); navigate(readDirection === 'rtl' ? -1 : 1); break;
+            case 'ArrowLeft': e.preventDefault(); navigate(readDirection === 'rtl' ? 1 : -1); break;
+            case 'ArrowUp': e.preventDefault(); if (currentChapter > 0) goToChapter(currentChapter - 1); break;
+            case 'ArrowDown': e.preventDefault(); { const m = library.find(x => x.id === currentMangaId); if (m && currentChapter < m.chapters.length - 1) goToChapter(currentChapter + 1); } break;
+            case 'b': case 'B': case 'и': case 'И': openPanel(bookmarksPanel); break;
+            case 't': case 'T': case 'е': case 'Е': if (readMode !== 'vertical') thumbnailsPanel.classList.contains('open') ? closeAllPanels() : openPanel(thumbnailsPanel); break;
+            case 'l': case 'L': case 'д': case 'Д': openPanel(chaptersPanel); break;
+            case 'Home': e.preventDefault(); goToPage(0); break;
+            case 'End': e.preventDefault(); { const m = library.find(x => x.id === currentMangaId); if (m) goToPage(m.chapters[currentChapter].pages.length - 1); } break;
+            case 'Escape': closeAllPanels(); break;
+        }
+    });
+
+    // ==================== СВАЙПЫ ====================
+    let touchStartX = 0, touchStartY = 0;
+    readerArea.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; }, { passive: true });
+    readerArea.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 50) {
+            navigate(dx > 0 ? (readDirection === 'rtl' ? -1 : 1) : (readDirection === 'rtl' ? 1 : -1));
+        }
+    }, { passive: true });
+
+    // ==================== ОБРАБОТЧИКИ ====================
+
+    addMangaBtn.addEventListener('click', async () => {
+        try {
+            const handle = await window.showDirectoryPicker();
+            await addMangaToLibrary(handle);
+        } catch (e) {}
+    });
+
+    searchBox.addEventListener('input', renderLibrary);
+
+    function setupSortDropdownListeners() {
+        const items = sortDropdownMenu.querySelectorAll('.custom-dropdown-item');
+
+        function updateTriggerText(value) {
+            const item = sortDropdownMenu.querySelector(`[data-value="${value}"]`);
+            if (item) {
+                const textEl = sortDropdownTrigger.querySelector('.dropdown-text');
+                textEl.textContent = item.textContent;
+            }
+        }
+
+        function updateSelected(value) {
+            items.forEach(item => {
+                item.classList.toggle('selected', item.dataset.value === value);
+            });
+        }
+
+        sortDropdownTrigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = sortDropdownMenu.classList.contains('open');
+
+            document.querySelectorAll('.custom-dropdown-menu.open').forEach(menu => {
+                menu.classList.remove('open');
+                menu.previousElementSibling?.classList.remove('active');
+            });
+
+            if (!isOpen) {
+                sortDropdownMenu.classList.add('open');
+                sortDropdownTrigger.classList.add('active');
+            }
+        });
+
+        items.forEach(item => {
+            item.addEventListener('click', () => {
+                currentSortValue = item.dataset.value;
+                updateTriggerText(currentSortValue);
+                updateSelected(currentSortValue);
+
+                sortDropdownMenu.classList.remove('open');
+                sortDropdownTrigger.classList.remove('active');
+
+                renderLibrary();
+                saveSettings();
+            });
+        });
+
+        updateTriggerText(currentSortValue);
+        updateSelected(currentSortValue);
+    }
+
+    document.addEventListener('click', (e) => {
+        if (!sortDropdown.contains(e.target)) {
+            sortDropdownMenu.classList.remove('open');
+            sortDropdownTrigger.classList.remove('active');
+        }
+    });
+
+    setupSortDropdownListeners();
+
+    document.getElementById('btnThemeLib').addEventListener('click', () => {
+        document.body.classList.toggle('light-theme');
+        saveSettings();
+    });
+
+    document.getElementById('backToLibBtn').addEventListener('click', backToLibrary);
+
+    document.getElementById('prevPageBtn').addEventListener('click', () => navigate(readDirection === 'rtl' ? 1 : -1));
+    document.getElementById('nextPageBtn').addEventListener('click', () => navigate(readDirection === 'rtl' ? -1 : 1));
+    document.getElementById('prevChapterBtn').addEventListener('click', () => {
+        if (currentChapter === -1) return;
+        if (currentChapter > 0) goToChapter(currentChapter - 1);
+    });
+    document.getElementById('nextChapterBtn').addEventListener('click', () => {
+        if (currentChapter === -1) return;
+        const m = library.find(x => x.id === currentMangaId);
+        if (m && currentChapter < m.chapters.length - 1) goToChapter(currentChapter + 1);
+    });
+
+    document.getElementById('btnChapters').addEventListener('click', () => openPanel(chaptersPanel));
+    document.getElementById('btnBookmarksPanel').addEventListener('click', () => openPanel(bookmarksPanel));
+    document.getElementById('btnThumbnails').addEventListener('click', () => {
+        if (readMode !== 'vertical') thumbnailsPanel.classList.contains('open') ? closeAllPanels() : openPanel(thumbnailsPanel);
+    });
+    document.getElementById('btnSettings').addEventListener('click', () => openPanel(settingsPanel));
+
+    document.getElementById('closeChapters').addEventListener('click', closeAllPanels);
+    document.getElementById('closeBookmarks').addEventListener('click', closeAllPanels);
+    document.getElementById('closeThumbnails').addEventListener('click', closeAllPanels);
+    document.getElementById('closeSettings').addEventListener('click', closeAllPanels);
+    overlay.addEventListener('click', closeAllPanels);
+
+    document.getElementById('btnBookmark').addEventListener('click', () => {
+        bookmarkNote.value = '';
+        bookmarkModal.classList.add('visible');
+        bookmarkNote.focus();
+    });
+    document.getElementById('addBookmarkBtn').addEventListener('click', () => {
+        bookmarkNote.value = '';
+        bookmarkModal.classList.add('visible');
+        bookmarkNote.focus();
+    });
+    document.getElementById('bookmarkConfirm').addEventListener('click', () => {
+        addBookmark(bookmarkNote.value.trim());
+        bookmarkModal.classList.remove('visible');
+    });
+    document.getElementById('bookmarkCancel').addEventListener('click', () => bookmarkModal.classList.remove('visible'));
+
+    document.getElementById('ctxRead').addEventListener('click', () => {
+        if (contextMenuTarget) openManga(contextMenuTarget);
+        cardContextMenu.classList.remove('visible');
+    });
+    document.getElementById('ctxCategory').addEventListener('click', () => {
+        if (contextMenuTarget) {
+            const manga = library.find(m => m.id === contextMenuTarget);
+            if (manga) {
+                categoryDropdownValue = manga.category;
+                categoryDropdownInstance.update(manga.category);
+                categoryModal.classList.add('visible');
+            }
+        }
+        cardContextMenu.classList.remove('visible');
+    });
+    document.getElementById('ctxRemove').addEventListener('click', async () => {
+        if (contextMenuTarget && confirm('Удалить из библиотеки?')) {
+            await removeMangaFromLibrary(contextMenuTarget);
+        }
+        cardContextMenu.classList.remove('visible');
+    });
+    document.addEventListener('click', (e) => {
+        if (!cardContextMenu.contains(e.target)) cardContextMenu.classList.remove('visible');
+    });
+
+    document.getElementById('categoryConfirm').addEventListener('click', async () => {
+        if (contextMenuTarget) {
+            await changeMangaCategory(contextMenuTarget, categoryDropdownValue);
+        }
+        categoryModal.classList.remove('visible');
+    });
+    document.getElementById('categoryCancel').addEventListener('click', () => categoryModal.classList.remove('visible'));
+
+    // ===== Кастомные dropdown в настройках =====
+    function initCustomDropdown(id, initialValue, onChange) {
+        const dropdown = document.getElementById(id);
+        const trigger = dropdown.querySelector('.custom-dropdown-trigger');
+        const menu = dropdown.querySelector('.custom-dropdown-menu');
+        const textEl = trigger.querySelector('.dropdown-text');
+        const items = menu.querySelectorAll('.custom-dropdown-item');
+
+        const valueMap = {};
+        items.forEach(item => { valueMap[item.dataset.value] = item.textContent; });
+
+        function updateText(value) {
+            textEl.textContent = valueMap[value] || '';
+        }
+
+        function updateSelected(value) {
+            items.forEach(item => {
+                item.classList.toggle('selected', item.dataset.value === value);
+            });
+        }
+
+        updateText(initialValue);
+        updateSelected(initialValue);
+
+        trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = menu.classList.contains('open');
+
+            document.querySelectorAll('.custom-dropdown-menu.open').forEach(m => {
+                m.classList.remove('open');
+                m.previousElementSibling?.classList.remove('active');
+            });
+
+            if (!isOpen) {
+                menu.classList.add('open');
+                trigger.classList.add('active');
+            }
+        });
+
+        items.forEach(item => {
+            item.addEventListener('click', () => {
+                const value = item.dataset.value;
+                updateText(value);
+                updateSelected(value);
+                menu.classList.remove('open');
+                trigger.classList.remove('active');
+                onChange(value);
+            });
+        });
+
+        return {
+            update: (value) => {
+                updateText(value);
+                updateSelected(value);
+            }
+        };
+    }
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.custom-dropdown')) {
+            document.querySelectorAll('.custom-dropdown-menu.open').forEach(menu => {
+                menu.classList.remove('open');
+                menu.previousElementSibling?.classList.remove('active');
+            });
+        }
+    });
+
+    let readModeDropdown, readDirectionDropdown, pageBgDropdown;
+
+    function initSettingsDropdowns() {
+        readModeDropdown = initCustomDropdown('readModeDropdown', readMode, (value) => {
+            readMode = value;
+            renderReader();
+            saveSettings();
+        });
+
+        readDirectionDropdown = initCustomDropdown('readDirectionDropdown', readDirection, (value) => {
+            readDirection = value;
+            renderReader();
+            saveSettings();
+        });
+
+        pageBgDropdown = initCustomDropdown('pageBgDropdown', pageBg, (value) => {
+            pageBg = value;
+            applyBackground();
+            saveSettings();
+        });
+    }
+
+    let categoryDropdownInstance;
+
+    function initCategoryDropdown() {
+        categoryDropdownInstance = initCustomDropdown('categoryDropdown', categoryDropdownValue, (value) => {
+            categoryDropdownValue = value;
+        });
+    }
+
+    document.getElementById('clearMangaProgressBtn').addEventListener('click', () => {
+        if (confirm('Сбросить прогресс этой манги?')) {
+            const manga = library.find(m => m.id === currentMangaId);
+            if (manga) {
+                manga.progress = { chapter: 0, page: 0, totalPages: manga.progress.totalPages };
+                manga.bookmarks = [];
+                dbPut('library', manga);
+                currentChapter = 0;
+                currentPage = 0;
+                renderReader();
+                showToast('Прогресс сброшен');
+            }
+        }
+    });
+
+    document.getElementById('removeMangaBtn').addEventListener('click', async () => {
+        if (confirm('Удалить эту мангу из библиотеки?')) {
+            await removeMangaFromLibrary(currentMangaId);
+            backToLibrary();
+        }
+    });
+
+    // ==================== НАСТРОЙКИ ====================
+    async function saveSettings() {
+        await dbPut('settings', { key: 'readMode', value: readMode });
+        await dbPut('settings', { key: 'readDirection', value: readDirection });
+        await dbPut('settings', { key: 'pageBg', value: pageBg });
+        await dbPut('settings', { key: 'theme', value: document.body.classList.contains('light-theme') ? 'light' : 'dark' });
+        await dbPut('settings', { key: 'sort', value: currentSortValue });
+    }
+
+    async function loadSettings() {
+        const [mode, dir, bg, theme, sort] = await Promise.all([
+            dbGet('settings', 'readMode'),
+            dbGet('settings', 'readDirection'),
+            dbGet('settings', 'pageBg'),
+            dbGet('settings', 'theme'),
+            dbGet('settings', 'sort'),
+        ]);
+        if (mode) readMode = mode.value;
+        if (dir) readDirection = dir.value;
+        if (bg) pageBg = bg.value;
+        if (theme?.value === 'light') document.body.classList.add('light-theme');
+        if (sort) currentSortValue = sort.value;
+    }
+
+    // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+    async function init() {
+        await openDB();
+        await loadSettings();
+        initSettingsDropdowns();
+        initCategoryDropdown();
+        await loadLibrary();
+        renderLibrary();
+    }
+
+    init();
+    </script>
+</body>
+</html>

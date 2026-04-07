@@ -1,0 +1,2706 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Локальный Аудиоплеер</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #0b0b0f;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            color: #eef2ff;
+            min-height: 100vh;
+        }
+
+        body.light-theme {
+            background: #f0f2f5;
+            color: #1a1a2e;
+        }
+
+        .app-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* ===== STICKY ПЛЕЕР ===== */
+        .sticky-player {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: #111217;
+            border-radius: 1.5rem;
+            padding: 1rem 1.2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            margin-bottom: 1.5rem;
+        }
+
+        body.light-theme .sticky-player {
+            background: #fff;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .player-main {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .player-cover {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            background: #1a1a24;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .player-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .player-cover .placeholder {
+            font-size: 24px;
+            opacity: 0.3;
+        }
+
+        .player-cover canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .player-cover .placeholder {
+            font-size: 24px;
+            opacity: 0.3;
+            z-index: 1;
+            position: relative;
+        }
+
+        /* Hover overlay с прогрессом и громкостью */
+        .player-cover-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+            padding: 8px;
+            opacity: 0;
+            transition: opacity 0.2s;
+            border-radius: 12px;
+            z-index: 10;
+            pointer-events: auto;
+        }
+
+        .player-cover:hover .player-cover-overlay {
+            opacity: 1;
+        }
+
+        .cover-progress-bar {
+            width: 100%;
+            height: 3px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 2px;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .cover-progress-bar .fill {
+            height: 100%;
+            background: #60a5fa;
+            width: 0%;
+            transition: width 0.1s;
+        }
+
+        .cover-volume-bar {
+            width: 100%;
+            height: 3px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 2px;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .cover-volume-bar .fill {
+            height: 100%;
+            background: #60a5fa;
+            width: 80%;
+            transition: width 0.1s;
+        }
+
+        .player-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .player-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .player-artist {
+            font-size: 0.8rem;
+            color: #888;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .player-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .ctrl-btn {
+            background: transparent;
+            border: none;
+            color: #eef2ff;
+            font-size: 1rem;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .ctrl-btn:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .ctrl-btn.play-btn {
+            width: 40px;
+            height: 40px;
+            background: #60a5fa;
+            color: white;
+            display: grid;
+            place-items: center;
+            padding: 0;
+            line-height: 0;
+        }
+
+        .ctrl-btn.play-btn svg {
+            width: 20px;
+            height: 20px;
+            display: block;
+        }
+
+        .ctrl-btn.play-btn:hover {
+            background: #3b82f6;
+        }
+
+        .ctrl-btn.active {
+            color: #60a5fa;
+            background: rgba(96, 165, 250, 0.15);
+        }
+
+        .ctrl-btn.play-btn.active {
+            color: white;
+            background: #3b82f6;
+        }
+
+        .ctrl-btn.active:hover {
+            background: rgba(96, 165, 250, 0.25);
+        }
+
+        body.light-theme .ctrl-btn {
+            color: #333;
+        }
+
+        body.light-theme .ctrl-btn.play-btn {
+            background: #60a5fa;
+            color: white;
+        }
+
+        body.light-theme .ctrl-btn.play-btn svg {
+            fill: white;
+        }
+
+        .player-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 8px;
+            gap: 12px;
+        }
+
+        .progress-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .volume-group {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .volume-group span {
+            font-size: 0.8rem;
+        }
+
+        .volume-group input {
+            max-width: 80px;
+        }
+
+        .time-text {
+            font-family: monospace;
+            font-size: 0.7rem;
+            color: #aaa;
+            min-width: 38px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 4px;
+            -webkit-appearance: none;
+            background: #3a3a48;
+            border-radius: 10px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 12px;
+            height: 12px;
+            background: #60a5fa;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        body.light-theme input[type="range"] {
+            background: #ccc;
+        }
+
+        /* ===== БЛОК ПЛЕЙЛИСТОВ ===== */
+        .playlists-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .playlists-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .playlists-header h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .tracks-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .playlists-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .action-btn {
+            background: rgba(255,255,255,0.08);
+            border: none;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: background 0.2s;
+        }
+
+        .action-btn:hover {
+            background: rgba(255,255,255,0.18);
+        }
+
+        body.light-theme .action-btn {
+            background: rgba(0,0,0,0.08);
+            color: #333;
+        }
+
+        body.light-theme .action-btn:hover {
+            background: rgba(0,0,0,0.15);
+        }
+
+        .playlists-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+        }
+
+        .playlist-card {
+            background: #151520;
+            border-radius: 1rem;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            box-shadow: 0 6px 20px -5px rgba(0,0,0,0.4);
+        }
+
+        .playlist-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 25px -8px rgba(0,0,0,0.5);
+        }
+
+        .playlist-card.active {
+            border: 2px solid #60a5fa;
+        }
+
+        body.light-theme .playlist-card {
+            background: #fff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .playlist-card.dragging {
+            opacity: 0.5;
+            transform: rotate(2deg);
+        }
+
+        .playlist-card.drag-over {
+            border: 2px dashed #60a5fa;
+        }
+
+        .playlist-cover {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 0.7rem;
+            background: #1a1a24;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .playlist-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .playlist-cover .placeholder {
+            font-size: 32px;
+            opacity: 0.3;
+        }
+
+        .playlist-card-name {
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 2px;
+        }
+
+        .playlist-card-count {
+            font-size: 0.7rem;
+            color: #666;
+        }
+
+        .playlist-card-delete {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            background: rgba(0,0,0,0.5);
+            border: none;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 0.8rem;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .playlist-card:hover .playlist-card-delete {
+            display: flex;
+        }
+
+        .playlist-card-delete:hover {
+            background: rgba(220,50,50,0.8);
+        }
+
+        /* ===== СПИСОК ТРЕКОВ ===== */
+        .tracks-section {
+            margin-bottom: 2rem;
+        }
+
+        .tracks-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tracks-header h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .tracks-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .track-item {
+            background: #151520;
+            padding: 10px 12px;
+            border-radius: 0.8rem;
+            cursor: pointer;
+            transition: 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            user-select: none;
+        }
+
+        .track-item:hover {
+            background: #1e1e2a;
+        }
+
+        .track-item.active {
+            background: #2a2a3c;
+            border-left: 3px solid #60a5fa;
+        }
+
+        .track-item.dragging {
+            opacity: 0.4;
+            transform: rotate(1deg);
+            background: #2a2a3c;
+        }
+
+        .track-item.drag-over {
+            border-top: 2px solid #60a5fa;
+        }
+
+        /* Трек для добавления в плейлист */
+        .add-track-item {
+            background: rgba(255,255,255,0.04);
+            padding: 8px 10px;
+            border-radius: 0.6rem;
+            cursor: pointer;
+            transition: 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            user-select: none;
+        }
+
+        .add-track-item:hover {
+            background: rgba(255,255,255,0.08);
+        }
+
+        .add-track-item.selected {
+            background: rgba(96, 165, 250, 0.15);
+            border: 1px solid rgba(96, 165, 250, 0.3);
+        }
+
+        .add-track-item .checkbox {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            border: 2px solid rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.15s;
+        }
+
+        .add-track-item.selected .checkbox {
+            background: #60a5fa;
+            border-color: #60a5fa;
+        }
+
+        .add-track-item .checkbox svg {
+            width: 12px;
+            height: 12px;
+            fill: white;
+            opacity: 0;
+            transition: opacity 0.15s;
+        }
+
+        .add-track-item.selected .checkbox svg {
+            opacity: 1;
+        }
+
+        body.light-theme .add-track-item {
+            background: rgba(0,0,0,0.04);
+        }
+
+        body.light-theme .add-track-item:hover {
+            background: rgba(0,0,0,0.08);
+        }
+
+        body.light-theme .add-track-item.selected {
+            background: rgba(59, 130, 246, 0.12);
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+
+        body.light-theme .add-track-item .checkbox {
+            border-color: rgba(0,0,0,0.2);
+        }
+
+        body.light-theme .add-track-item .checkbox svg {
+            fill: white;
+        }
+
+        body.light-theme .track-item {
+            background: #fff;
+        }
+
+        body.light-theme .track-item:hover {
+            background: #f0f0f5;
+        }
+
+        body.light-theme .track-item.active {
+            background: #e8e8f5;
+        }
+
+        .track-cover-small {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: #1a1a24;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .track-cover-small img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .track-cover-small .mini-icon {
+            font-size: 18px;
+            opacity: 0.3;
+        }
+
+        .track-cover-small .play-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.15s;
+        }
+
+        /* Показываем overlay только для текущего трека */
+        .track-item.active .track-cover-small .play-overlay {
+            opacity: 1;
+        }
+
+        .track-cover-small .play-overlay svg {
+            width: 20px;
+            height: 20px;
+            fill: white;
+        }
+
+        .track-item-info {
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .track-hover-bars {
+            display: none;
+            flex-direction: row;
+            gap: 4px;
+            margin-top: 2px;
+            align-items: center;
+        }
+
+        /* Показываем hover bars только для текущего трека */
+        .track-item.active .track-hover-bars {
+            display: flex;
+        }
+
+        .track-hover-bars .mini-bar {
+            flex: 1;
+            height: 3px;
+            border-radius: 2px;
+            overflow: hidden;
+            cursor: pointer;
+            background: rgba(96, 165, 250, 0.15);
+        }
+
+        .track-hover-bars .mini-bar[data-type="volume"] {
+            flex: none;
+            width: 80px;
+        }
+
+        .track-hover-bars .mini-bar .fill {
+            height: 100%;
+            background: #60a5fa;
+            transition: width 0.1s;
+        }
+
+        body.light-theme .track-hover-bars .mini-bar {
+            background: rgba(59, 130, 246, 0.15);
+        }
+
+        body.light-theme .track-hover-bars .mini-bar .fill {
+            background: #3b82f6;
+        }
+
+        .track-item-name {
+            font-size: 0.85rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .track-item-artist {
+            font-size: 0.75rem;
+            color: #666;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .track-item-duration {
+            font-size: 0.75rem;
+            color: #888;
+            flex-shrink: 0;
+        }
+
+        .track-item-add {
+            position: relative;
+        }
+
+        .add-to-playlist-btn {
+            background: transparent;
+            border: none;
+            color: #888;
+            font-size: 1rem;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 50%;
+            opacity: 0;
+            transition: all 0.2s;
+        }
+
+        .track-item:hover .add-to-playlist-btn {
+            opacity: 1;
+        }
+
+        .add-to-playlist-btn:hover {
+            background: rgba(255,255,255,0.1);
+            color: #60a5fa;
+        }
+
+        .delete-track-btn {
+            background: transparent;
+            border: none;
+            color: #ff8a7a;
+            font-size: 1rem;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 50%;
+            opacity: 0;
+            transition: all 0.2s;
+        }
+
+        .track-item:hover .delete-track-btn {
+            opacity: 1;
+        }
+
+        .delete-track-btn:hover {
+            background: rgba(255,80,80,0.2);
+        }
+
+        /* ===== СКРОЛЛБАР ===== */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #3a3a48; border-radius: 3px; }
+        body.light-theme ::-webkit-scrollbar-thumb { background: #aaa; }
+
+        /* ===== ПУСТОЕ СОСТОЯНИЕ ===== */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: #555;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            opacity: 0.3;
+            margin-bottom: 12px;
+        }
+
+        /* ===== МОДАЛЬНЫЕ ОКНА ===== */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.visible { display: flex; }
+
+        .modal {
+            background: #1a1a24;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            width: 90%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        body.light-theme .modal {
+            background: #fff;
+        }
+
+        .modal h3 { text-align: center; }
+
+        .modal input, .modal textarea, .modal select {
+            background: #111;
+            border: 1px solid #333;
+            color: white;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            outline: none;
+            font-family: inherit;
+        }
+
+        body.light-theme .modal input,
+        body.light-theme .modal textarea,
+        body.light-theme .modal select {
+            background: #f5f5f5;
+            border-color: #ddd;
+            color: #333;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .modal-btn {
+            padding: 8px 20px;
+            border-radius: 30px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: background 0.2s;
+        }
+
+        .modal-btn.cancel {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+
+        .modal-btn.confirm {
+            background: #60a5fa;
+            color: white;
+        }
+
+        body.light-theme .modal-btn.cancel {
+            background: rgba(0,0,0,0.1);
+            color: #333;
+        }
+
+        .modal-btn:hover { opacity: 0.85; }
+
+        /* ===== TOAST ===== */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2a2a3c;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            color: #aaffdd;
+            z-index: 2000;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .toast.visible {
+            opacity: 1;
+        }
+
+        /* ===== КОНТЕКСТНОЕ МЕНЮ ===== */
+        .context-menu {
+            position: fixed;
+            background: #1a1a24;
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 6px;
+            z-index: 3000;
+            min-width: 200px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            display: none;
+        }
+
+        .context-menu.visible { display: block; }
+
+        body.light-theme .context-menu {
+            background: #fff;
+            border-color: #ddd;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+        }
+
+        .context-menu-item {
+            background: transparent;
+            border: none;
+            color: #eef2ff;
+            padding: 8px 14px;
+            width: 100%;
+            text-align: left;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.15s;
+        }
+
+        body.light-theme .context-menu-item {
+            color: #333;
+        }
+
+        .context-menu-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        body.light-theme .context-menu-item:hover {
+            background: rgba(0,0,0,0.08);
+        }
+
+        .context-menu-item.danger {
+            color: #ff8a7a;
+        }
+
+        .context-menu-separator {
+            height: 1px;
+            background: #333;
+            margin: 4px 0;
+        }
+
+        body.light-theme .context-menu-separator {
+            background: #ddd;
+        }
+
+        /* ===== АДАПТИВНОСТЬ ===== */
+        @media (max-width: 600px) {
+            .app-container { padding: 10px; }
+            .sticky-player { padding: 0.8rem; border-radius: 1rem; }
+            .player-cover { width: 50px; height: 50px; }
+            .player-controls { gap: 4px; }
+            .ctrl-btn { width: 32px; height: 32px; font-size: 0.9rem; }
+            .ctrl-btn.play-btn { width: 38px; height: 38px; }
+            .ctrl-btn.play-btn svg { width: 18px; height: 18px; }
+            .playlists-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+            .volume-control input { max-width: 70px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- ===== STICKY ПЛЕЕР ===== -->
+        <div class="sticky-player" id="stickyPlayer">
+            <div class="player-main">
+                <div class="player-cover" id="playerCover">
+                    <span class="placeholder">🎵</span>
+                    <div class="player-cover-overlay">
+                        <div class="cover-progress-bar" id="coverProgress">
+                            <div class="fill" id="coverProgressFill"></div>
+                        </div>
+                        <div class="cover-volume-bar" id="coverVolume">
+                            <div class="fill" id="coverVolumeFill"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="player-info">
+                    <div class="player-title" id="playerTitle">Выберите трек</div>
+                    <div class="player-artist" id="playerArtist"></div>
+                </div>
+                <div class="player-controls">
+                    <button class="ctrl-btn" id="shuffleBtn" title="Перемешать">🔀</button>
+                    <button class="ctrl-btn" id="prevBtn" title="Предыдущий">⏮</button>
+                    <button class="ctrl-btn play-btn" id="playBtn" title="Играть">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    </button>
+                    <button class="ctrl-btn" id="nextBtn" title="Следующий">⏭</button>
+                    <button class="ctrl-btn" id="repeatBtn" title="Повтор">🔁</button>
+                </div>
+            </div>
+            <div class="player-bottom">
+                <div class="progress-group">
+                    <span class="time-text" id="currentTime">0:00</span>
+                    <input type="range" id="progressBar" value="0" min="0" step="0.1">
+                    <span class="time-text" id="duration">0:00</span>
+                    <span>🔊</span>
+                    <input type="range" id="volumeSlider" min="0" max="100" value="80" style="max-width:80px;">
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== ПЛЕЙЛИСТЫ ===== -->
+        <div class="playlists-section">
+            <div class="playlists-header">
+                <h2>📂 Плейлисты</h2>
+                <div class="playlists-actions">
+                    <button class="action-btn" id="newPlaylistBtn">➕ Создать</button>
+                </div>
+            </div>
+            <div class="playlists-grid" id="playlistsGrid"></div>
+        </div>
+
+        <!-- ===== СПИСОК ТРЕКОВ ===== -->
+        <div class="tracks-section">
+            <div class="tracks-header">
+                <h2>🎵 Все треки</h2>
+                <div class="tracks-actions">
+                    <button class="action-btn" id="addFilesBtn">🎵 Файлы</button>
+                    <button class="action-btn" id="addFolderBtn">📁 Папка</button>
+                </div>
+            </div>
+            <div class="tracks-list" id="tracksList">
+                <div class="empty-state">
+                    <div class="empty-state-icon">🎧</div>
+                    <div>Добавьте музыку из локальной папки</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== МОДАЛЬНОЕ ОКНО ПЛЕЙЛИСТА ===== -->
+    <div class="modal-overlay" id="playlistTracksOverlay">
+        <div class="modal" style="max-width:550px;max-height:85vh;display:flex;flex-direction:column;">
+            <div id="playlistModalHeader" style="display:flex;gap:16px;align-items:flex-start;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.08);">
+                <div style="width:120px;height:120px;border-radius:12px;background:#1a1a24;overflow:hidden;flex-shrink:0;" id="playlistModalCover">
+                    <span style="font-size:36px;opacity:0.3;">📂</span>
+                </div>
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;">
+                    <div id="playlistModalName" style="font-size:1.1rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+                    <div style="display:flex;flex-direction:column;gap:2px;font-size:0.75rem;color:#666;">
+                        <span id="playlistModalCreated"></span>
+                        <span id="playlistModalUpdated"></span>
+                        <span id="playlistModalCount" style="color:#888;"></span>
+                    </div>
+                    <div style="display:flex;gap:6px;margin-top:4px;">
+                        <button class="ctrl-btn" id="playlistPlayBtn" title="Играть" style="width:32px;height:32px;font-size:0.9rem;">▶</button>
+                        <button class="ctrl-btn" id="playlistShuffleBtn" title="Перемешать" style="width:32px;height:32px;font-size:0.9rem;">🔀</button>
+                        <button class="ctrl-btn" id="playlistEditBtn" title="Редактировать" style="width:32px;height:32px;font-size:0.9rem;">✏️</button>
+                        <button class="ctrl-btn" id="playlistAddTracksBtn" title="Добавить треки" style="width:32px;height:32px;font-size:0.9rem;">➕</button>
+                    </div>
+                </div>
+                <button class="ctrl-btn" id="closePlaylistTracks" style="width:32px;height:32px;font-size:1rem;flex-shrink:0;">✕</button>
+            </div>
+            <div id="playlistTracksList" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px;"></div>
+            <!-- Панель добавления треков -->
+            <div id="addTracksPanel" style="display:none;border-top:1px solid rgba(255,255,255,0.08);padding-top:12px;margin-top:8px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <span style="font-size:0.9rem;font-weight:600;">Добавить треки</span>
+                    <div style="display:flex;gap:6px;">
+                        <button class="action-btn" id="cancelAddTracks">Отмена</button>
+                        <button class="action-btn" id="saveAddTracks" style="background:#60a5fa;">Сохранить</button>
+                    </div>
+                </div>
+                <div id="addTracksList" style="max-height:250px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== МОДАЛЬНОЕ ОКНО ===== -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal" id="modal">
+            <h3 id="modalTitle">Новый плейлист</h3>
+            <input type="text" id="modalInput" placeholder="Название...">
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" id="modalCancel">Отмена</button>
+                <button class="modal-btn confirm" id="modalConfirm">Создать</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== МОДАЛЬНОЕ ОКНО СОЗДАНИЯ ПЛЕЙЛИСТА ===== -->
+    <div class="modal-overlay" id="playlistModalOverlay">
+        <div class="modal" id="playlistModal">
+            <h3>➕ Новый плейлист</h3>
+            <input type="text" id="playlistNameInput" placeholder="Название плейлиста...">
+            <div id="playlistCoverArea" style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+                <div style="width:120px;height:120px;max-width:120px;max-height:120px;border-radius:12px;background:#1a1a24;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;flex-shrink:0;" id="playlistCoverPreview">
+                    <span style="font-size:36px;opacity:0.3;">🎵</span>
+                </div>
+                <button class="action-btn" id="choosePlaylistCoverBtn">📁 Выбрать обложку</button>
+                <input type="file" id="playlistCoverInput" accept="image/*" style="display:none">
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" id="playlistModalCancel">Отмена</button>
+                <button class="modal-btn confirm" id="playlistModalConfirm">Создать</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== МОДАЛЬНОЕ ОКНО ДОБАВЛЕНИЯ В ПЛЕЙЛИСТ ===== -->
+    <div class="modal-overlay" id="addToListOverlay">
+        <div class="modal" id="addToListModal">
+            <h3>➕ Добавить в плейлист</h3>
+            <div id="addToListPlaylists" style="display:flex;flex-direction:column;gap:4px;max-height:200px;overflow-y:auto;"></div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" id="addToListCancel">Отмена</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== КОНТЕКСТНОЕ МЕНЮ ===== -->
+    <div class="context-menu" id="contextMenu">
+        <button class="context-menu-item" id="ctxAddToPlaylist">➕ Добавить в плейлист</button>
+        <button class="context-menu-item" id="ctxRemoveFromPlaylist">📤 Убрать из плейлиста</button>
+        <div class="context-menu-separator"></div>
+        <button class="context-menu-item danger" id="ctxDeleteTrack">🗑️ Удалить трек</button>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <audio id="audioPlayer"></audio>
+    <input type="file" id="hiddenFileInput" multiple accept=".mp3,.wav,.ogg,.flac,.aac,.m4a,.wma" style="display:none">
+
+    <script>
+        // ==================== ЭЛЕМЕНТЫ ====================
+        const audio = document.getElementById('audioPlayer');
+        const playBtn = document.getElementById('playBtn');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const shuffleBtn = document.getElementById('shuffleBtn');
+        const repeatBtn = document.getElementById('repeatBtn');
+        const progressBar = document.getElementById('progressBar');
+        const currentTimeEl = document.getElementById('currentTime');
+        const durationEl = document.getElementById('duration');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const playerTitle = document.getElementById('playerTitle');
+        const playerArtist = document.getElementById('playerArtist');
+        const playerCover = document.getElementById('playerCover');
+        const tracksList = document.getElementById('tracksList');
+        const playlistsGrid = document.getElementById('playlistsGrid');
+        const toast = document.getElementById('toast');
+        const contextMenu = document.getElementById('contextMenu');
+
+        function setPlayBtnIcon(paused) {
+            if (paused) {
+                playBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+            } else {
+                playBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+            }
+        }
+
+        // ==================== СОСТОЯНИЕ ====================
+        const DB_NAME = 'AudioPlayerDB';
+        const DB_VERSION = 6;
+        let db = null;
+
+        let dbReadyResolve;
+        const dbReady = new Promise(resolve => { dbReadyResolve = resolve; });
+        function markDbReady() { dbReadyResolve(); }
+
+        // tracks  -  плоский массив всех треков [{id, name, handle, cover, metadata}]
+        let allTracks = [];
+        // playlists  -  [{id, name, cover, trackIds: [id1, id2, ...], order}]
+        let playlists = [];
+        let currentTrackIndex = -1;
+        let isPlaying = false;
+        let isShuffle = false;
+        let repeatMode = 0;
+
+        const savedVolume = localStorage.getItem('playerVolume');
+        const initialVolume = savedVolume !== null ? parseFloat(savedVolume) : 0.8;
+        audio.volume = initialVolume;
+        if (volumeSlider) volumeSlider.value = initialVolume * 100;
+        const initCoverFill = document.getElementById('coverVolumeFill');
+        if (initCoverFill) initCoverFill.style.width = initialVolume * 100 + '%';
+
+        function updateTrackIcons() {
+            const trackItems = tracksList.querySelectorAll('.track-item');
+            trackItems.forEach(item => {
+                const trackId = item.dataset.trackId;
+                const track = allTracks.find(t => t.id === trackId);
+                if (!track) return;
+
+                const currentList = allTracks;
+                const isCurrentTrack = currentTrackIndex >= 0 && currentTrackIndex < currentList.length && currentList[currentTrackIndex] && currentList[currentTrackIndex].id === track.id;
+                const playOverlay = item.querySelector('.play-overlay');
+                if (playOverlay) {
+                    if (isCurrentTrack && isPlaying) {
+                        playOverlay.innerHTML = `<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`;
+                    } else if (isCurrentTrack && !isPlaying) {
+                        playOverlay.innerHTML = `<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
+                    } else {
+                        playOverlay.innerHTML = '';
+                    }
+                }
+            });
+
+            const modalItems = document.querySelectorAll('#playlistTracksList .track-item');
+            modalItems.forEach(item => {
+                const trackName = item.querySelector('.track-item-name')?.textContent;
+                if (!trackName) return;
+                const track = allTracks.find(t => t.name === trackName);
+                if (!track) return;
+
+                const currentList = allTracks;
+                const isCurrentTrack = currentTrackIndex >= 0 && currentTrackIndex < currentList.length && currentList[currentTrackIndex] && currentList[currentTrackIndex].id === track.id;
+                const playOverlay = item.querySelector('.play-overlay');
+                if (playOverlay) {
+                    if (isCurrentTrack && isPlaying) {
+                        playOverlay.innerHTML = `<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`;
+                    } else if (isCurrentTrack && !isPlaying) {
+                        playOverlay.innerHTML = `<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
+                    } else {
+                        playOverlay.innerHTML = '';
+                    }
+                }
+            });
+        }
+
+        // ==================== ВИЗУАЛИЗАТОР ====================
+        let audioContext = null;
+        let analyser = null;
+        let sourceNode = null;
+        let vizCanvas = null;
+        let vizCtx = null;
+        let vizAnimationId = null;
+
+        function initVisualizer() {
+            if (!vizCanvas) {
+                vizCanvas = document.createElement('canvas');
+                vizCanvas.width = 120;
+                vizCanvas.height = 120;
+                vizCtx = vizCanvas.getContext('2d');
+            }
+        }
+
+        function setupAudioContext() {
+            if (audioContext) return;
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = audioContext.createAnalyser();
+            analyser.fftSize = 64;
+            sourceNode = audioContext.createMediaElementSource(audio);
+            sourceNode.connect(analyser);
+            analyser.connect(audioContext.destination);
+        }
+
+        function startVisualizer() {
+            if (!vizCanvas) initVisualizer();
+            if (!analyser) setupAudioContext();
+            if (audioContext.state === 'suspended') audioContext.resume();
+
+            const cover = playerCover;
+            const placeholder = cover.querySelector('.placeholder');
+            if (placeholder) placeholder.style.display = 'none';
+
+            if (!cover.contains(vizCanvas)) {
+                const overlay = cover.querySelector('.player-cover-overlay');
+                if (overlay) {
+                    cover.insertBefore(vizCanvas, overlay);
+                } else {
+                    cover.appendChild(vizCanvas);
+                }
+            }
+
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+
+            function draw() {
+                vizAnimationId = requestAnimationFrame(draw);
+                analyser.getByteFrequencyData(dataArray);
+
+                const w = vizCanvas.width;
+                const h = vizCanvas.height;
+                vizCtx.clearRect(0, 0, w, h);
+
+                const gradient = vizCtx.createLinearGradient(0, h, 0, 0);
+                gradient.addColorStop(0, '#1a1a24');
+                gradient.addColorStop(1, '#2a2a3c');
+                vizCtx.fillStyle = gradient;
+                vizCtx.fillRect(0, 0, w, h);
+
+                const barWidth = (w / bufferLength) * 1.5;
+                let x = 0;
+                for (let i = 0; i < bufferLength; i++) {
+                    const barHeight = (dataArray[i] / 255) * h * 0.8;
+                    const hue = 210 + (i / bufferLength) * 40;
+                    vizCtx.fillStyle = `hsla(${hue}, 70%, 65%, 0.9)`;
+                    vizCtx.fillRect(x, h - barHeight, barWidth - 1, barHeight);
+                    x += barWidth;
+                }
+            }
+
+            if (vizAnimationId) cancelAnimationFrame(vizAnimationId);
+            draw();
+        }
+
+        function stopVisualizer() {
+            if (vizAnimationId) {
+                cancelAnimationFrame(vizAnimationId);
+                vizAnimationId = null;
+            }
+            if (vizCanvas && vizCanvas.parentNode) {
+                vizCanvas.parentNode.removeChild(vizCanvas);
+            }
+            const placeholder = playerCover.querySelector('.placeholder');
+            if (placeholder) placeholder.style.display = '';
+        }
+
+        // ==================== IndexedDB ====================
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onupgradeneeded = (e) => {
+                    const database = e.target.result;
+                    const oldVersion = e.oldVersion || 0;
+                    const newVersion = e.newVersion;
+                    console.log('DB upgrade: old=' + oldVersion + ', new=' + newVersion);
+
+                    if (!database.objectStoreNames.contains('tracks')) database.createObjectStore('tracks', { keyPath: 'id' });
+                    if (!database.objectStoreNames.contains('playlists')) database.createObjectStore('playlists', { keyPath: 'id' });
+                    if (!database.objectStoreNames.contains('handles')) database.createObjectStore('handles', { keyPath: 'id' });
+                    if (!database.objectStoreNames.contains('trackOrder')) database.createObjectStore('trackOrder', { keyPath: 'id' });
+                    if (!database.objectStoreNames.contains('playlistOrder')) database.createObjectStore('playlistOrder', { keyPath: 'id' });
+                };
+                request.onsuccess = (e) => { db = e.target.result; console.log('✅ DB opened successfully'); markDbReady(); resolve(db); };
+                request.onerror = (e) => { console.error('❌ DB open error:', e.target.error); reject(e.target.error); };
+                request.onblocked = () => {
+                    console.warn('DB blocked. Close other tabs with this page.');
+                    indexedDB.deleteDatabase(DB_NAME).onsuccess = () => {
+                        console.log('Old DB deleted, reloading page...');
+                        location.reload();
+                    };
+                };
+            });
+        }
+
+        function dbPut(store, data) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(store, 'readwrite');
+                const req = tx.objectStore(store).put(data);
+                req.onsuccess = () => resolve();
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function dbGet(store, key) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(store, 'readonly');
+                const req = tx.objectStore(store).get(key);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function dbGetAll(store) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(store, 'readonly');
+                const req = tx.objectStore(store).getAll();
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function dbDelete(store, key) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(store, 'readwrite');
+                const req = tx.objectStore(store).delete(key);
+                req.onsuccess = () => resolve();
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        // ==================== УТИЛИТЫ ====================
+        function genId() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 5); }
+
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.add('visible');
+            clearTimeout(toast._timeout);
+            toast._timeout = setTimeout(() => toast.classList.remove('visible'), 2000);
+        }
+
+        function formatTime(sec) {
+            if (!sec || isNaN(sec)) return '0:00';
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        async function loadBlobUrl(handle) {
+            if (handle instanceof File) {
+                return URL.createObjectURL(handle);
+            }
+            const ok = await verifyPermission(handle);
+            if (!ok) throw new Error('Permission denied');
+            const file = await handle.getFile();
+            return URL.createObjectURL(file);
+        }
+
+        async function verifyPermission(handle, readWrite = false) {
+            const opts = { mode: readWrite ? 'readwrite' : 'read' };
+            if (await handle.queryPermission(opts) === 'granted') return true;
+            if (await handle.requestPermission(opts) === 'granted') return true;
+            return false;
+        }
+
+        // ==================== ЗАГРУЗКА ====================
+        async function loadAllTracks() {
+            if (!db) return;
+            const trackData = await dbGetAll('tracks');
+            const handleData = await dbGetAll('handles');
+            const orderData = await dbGet('trackOrder', 'main');
+            console.log('📥 Loaded from DB - trackData:', trackData.length, 'handles:', handleData.length, 'order IDs:', orderData?.order?.length || 0);
+            const handleMap = {};
+            for (const h of handleData) {
+                handleMap[h.id] = h.handle;
+            }
+            let tracks = trackData.map(t => ({
+                ...t,
+                folder: t.folder || 'Мои треки',
+                handle: handleMap[t.id] || t.handle
+            }));
+            if (orderData && orderData.order) {
+                const orderIds = orderData.order;
+                const trackMap = {};
+                for (const t of tracks) trackMap[t.id] = t;
+                const ordered = [];
+                const seen = new Set();
+                for (const id of orderIds) {
+                    if (trackMap[id] && !seen.has(id)) {
+                        ordered.push(trackMap[id]);
+                        seen.add(id);
+                    }
+                }
+                for (const t of tracks) {
+                    if (!seen.has(t.id)) ordered.push(t);
+                }
+                tracks = ordered;
+            }
+            allTracks = tracks;
+            console.log('📥 Final allTracks:', allTracks.length, 'tracks with handles:', allTracks.filter(t => t.handle).length);
+            console.log('📥 Folders:', [...new Set(allTracks.map(t => t.folder))]);
+        }
+
+        async function loadPlaylists() {
+            if (!db) return;
+            const playlistData = await dbGetAll('playlists');
+            const orderData = await dbGet('playlistOrder', 'main');
+            console.log('📥 Loaded playlists:', playlistData.length, 'order IDs:', orderData?.order?.length || 0);
+            for (const p of playlistData) {
+                if (!p.createdAt) { p.createdAt = Date.now(); p.updatedAt = Date.now(); await dbPut('playlists', p); }
+            }
+            let pl = playlistData;
+            if (orderData && orderData.order) {
+                const orderIds = orderData.order;
+                const plMap = {};
+                for (const p of pl) plMap[p.id] = p;
+                const ordered = [];
+                const seen = new Set();
+                for (const id of orderIds) {
+                    if (plMap[id] && !seen.has(id)) {
+                        ordered.push(plMap[id]);
+                        seen.add(id);
+                    }
+                }
+                for (const p of pl) {
+                    if (!seen.has(p.id)) ordered.push(p);
+                }
+                pl = ordered;
+            }
+            pl.sort((a, b) => (a.order || 0) - (b.order || 0));
+            playlists = pl;
+            console.log('📥 Final playlists:', playlists.length);
+        }
+
+        async function saveAllTracks() {
+            if (!db) return;
+            console.log('💾 Saving allTracks:', allTracks.length, 'tracks');
+            try {
+                const tx = db.transaction('tracks', 'readwrite');
+                const store = tx.objectStore('tracks');
+                await new Promise((resolve, reject) => {
+                    const req = store.clear();
+                    req.onsuccess = () => resolve();
+                    req.onerror = () => reject(req.error);
+                });
+                for (const t of allTracks) {
+                    const trackData = {
+                        id: t.id,
+                        name: t.name,
+                        folder: t.folder || 'Мои треки',
+                        cover: t.cover,
+                        metadata: t.metadata
+                    };
+                    await new Promise((resolve, reject) => {
+                        const req = store.put(trackData);
+                        req.onsuccess = () => resolve();
+                        req.onerror = () => reject(req.error);
+                    });
+                }
+                const hTx = db.transaction('handles', 'readwrite');
+                const hStore = hTx.objectStore('handles');
+                await new Promise((resolve, reject) => {
+                    const req = hStore.clear();
+                    req.onsuccess = () => resolve();
+                    req.onerror = () => reject(req.error);
+                });
+                for (const t of allTracks) {
+                    if (t.handle && typeof t.handle.kind === 'string' && t.handle.kind === 'file') {
+                        await new Promise((resolve, reject) => {
+                            const req = hStore.put({ id: t.id, handle: t.handle });
+                            req.onsuccess = () => resolve();
+                            req.onerror = () => reject(req.error);
+                        });
+                    }
+                }
+                const orderIds = allTracks.map(t => t.id);
+                const oTx = db.transaction('trackOrder', 'readwrite');
+                await new Promise((resolve, reject) => {
+                    const req = oTx.objectStore('trackOrder').put({ id: 'main', order: orderIds });
+                    req.onsuccess = () => resolve();
+                    req.onerror = () => reject(req.error);
+                });
+                console.log('✅ Saved', allTracks.length, 'tracks with order and handles');
+            } catch (e) {
+                console.error('Ошибка сохранения треков:', e);
+            }
+        }
+
+        async function saveAllPlaylists() {
+            if (!db) return;
+            console.log('💾 Saving allPlaylists:', playlists.length, 'playlists');
+            try {
+                const tx = db.transaction('playlists', 'readwrite');
+                const store = tx.objectStore('playlists');
+                await new Promise((resolve, reject) => {
+                    const req = store.clear();
+                    req.onsuccess = () => resolve();
+                    req.onerror = () => reject(req.error);
+                });
+                for (const p of playlists) {
+                    await new Promise((resolve, reject) => {
+                        const req = store.put(p);
+                        req.onsuccess = () => resolve();
+                        req.onerror = () => reject(req.error);
+                    });
+                }
+                const orderIds = playlists.map(p => p.id);
+                const oTx = db.transaction('playlistOrder', 'readwrite');
+                await new Promise((resolve, reject) => {
+                    const req = oTx.objectStore('playlistOrder').put({ id: 'main', order: orderIds });
+                    req.onsuccess = () => resolve();
+                    req.onerror = () => reject(req.error);
+                });
+                console.log('✅ Saved', playlists.length, 'playlists with order');
+            } catch (e) {
+                console.error('Ошибка сохранения плейлистов:', e);
+            }
+        }
+
+        async function debugDB() {
+            try {
+                const trackData = await dbGetAll('tracks');
+                const handleData = await dbGetAll('handles');
+                const orderData = await dbGet('trackOrder', 'main');
+                const playlistData = await dbGetAll('playlists');
+                const playlistOrderData = await dbGet('playlistOrder', 'main');
+                console.log('🔍 DB Debug  -  tracks:', trackData.map(t => ({id: t.id.slice(0,8), name: t.name, folder: t.folder})));
+                console.log('🔍 DB Debug  -  handles:', handleData.length, 'handles');
+                console.log('🔍 DB Debug  -  trackOrder:', orderData?.order?.map(id => id.slice(0,8)));
+                console.log('🔍 DB Debug  -  playlists:', playlistData.map(p => ({id: p.id.slice(0,8), name: p.name})));
+                console.log('🔍 DB Debug  -  playlistOrder:', playlistOrderData?.order?.map(id => id.slice(0,8)));
+            } catch(e) {
+                console.warn('Debug DB error:', e);
+            }
+        }
+
+        async function deleteTrackHandles(trackIds) {
+            if (!db) return;
+            for (const id of trackIds) {
+                await dbDelete('tracks', id);
+                await dbDelete('handles', id);
+            }
+        }
+
+        // ==================== ДОБАВЛЕНИЕ ТРЕКОВ ====================
+        async function addFiles(items, folderName = 'Мои треки') {
+            console.log('🎵 addFiles called with', items?.length, 'items, folder:', folderName);
+            await dbReady;
+            console.log('🎵 DB ready, proceeding...');
+            let added = 0;
+            let skipped = 0;
+            for (const item of items) {
+                let handle, fileName;
+                if (item.kind === 'file') {
+                    handle = item;
+                    fileName = item.name;
+                } else if (item instanceof File) {
+                    handle = item;
+                    fileName = item.name;
+                } else {
+                    console.log('⏭ Skip item:', item);
+                    skipped++;
+                    continue;
+                }
+
+                console.log('🎵 Processing file:', fileName);
+                if (fileName.match(/\.(mp3|wav|ogg|flac|aac|m4a|wma)$/i)) {
+                    const baseName = fileName.replace(/\.[^/.]+$/, '');
+                    const exists = allTracks.find(t => t.name === baseName);
+                    if (!exists) {
+                        const track = {
+                            id: genId(),
+                            name: baseName,
+                            handle: handle,
+                            folder: folderName,
+                            cover: null,
+                            metadata: {}
+                        };
+                        allTracks.push(track);
+                        added++;
+                        console.log('✅ Added track:', baseName, 'folder:', folderName);
+                    } else {
+                        console.log('⏭ Track already exists:', baseName);
+                        skipped++;
+                    }
+                } else {
+                    console.log('⏭ Not an audio file:', fileName);
+                    skipped++;
+                }
+            }
+            console.log('🎵 AddFiles complete - added:', added, 'skipped:', skipped);
+            if (added > 0) {
+                await saveAllTracks();
+                showToast(`✅ Добавлено ${added} трек(ов)`);
+                renderTracks();
+                renderPlaylists();
+            } else if (items.length > 0) {
+                showToast('Треки уже добавлены или неподдерживаемый формат');
+            }
+        }
+
+        async function addFolder(folderHandle) {
+            await dbReady;
+            console.log('📁 addFolder called:', folderHandle.name);
+
+            const ok = await verifyPermission(folderHandle);
+            if (!ok) {
+                showToast('❌ Нет разрешения на чтение папки');
+                return;
+            }
+
+            const files = [];
+            async function scanFolder(dirHandle) {
+                for await (const entry of dirHandle.values()) {
+                    if (entry.kind === 'file' && entry.name.match(/\.(mp3|wav|ogg|flac|aac|m4a|wma)$/i)) {
+                        files.push(entry);
+                        console.log('🎵 Found audio file:', entry.name);
+                    } else if (entry.kind === 'directory') {
+                        await scanFolder(entry);
+                    }
+                }
+            }
+            await scanFolder(folderHandle);
+            console.log('📁 Found', files.length, 'audio files in folder');
+            await addFiles(files, folderHandle.name);
+        }
+
+        // ==================== РЕНДЕР ====================
+        function renderTracks() {
+            tracksList.innerHTML = '';
+
+            if (allTracks.length === 0) {
+                tracksList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🎧</div>
+                        <div>Нет треков. Добавьте музыку!</div>
+                    </div>`;
+                return;
+            }
+
+            const currentList = allTracks;
+
+            for (let i = 0; i < allTracks.length; i++) {
+                const track = allTracks[i];
+                const isCurrentTrack = currentTrackIndex >= 0 && currentTrackIndex < currentList.length && currentList[currentTrackIndex] && currentList[currentTrackIndex].id === track.id;
+                const item = document.createElement('div');
+                item.className = 'track-item';
+                item.dataset.trackId = track.id;
+                if (isCurrentTrack) {
+                    item.classList.add('active');
+                }
+
+                const cover = document.createElement('div');
+                cover.className = 'track-cover-small';
+                if (track.cover) {
+                    const img = document.createElement('img');
+                    img.src = track.cover;
+                    cover.appendChild(img);
+                } else {
+                    cover.innerHTML = '<span class="mini-icon">🎵</span>';
+                }
+                const playOverlay = document.createElement('div');
+                playOverlay.className = 'play-overlay';
+                if (isCurrentTrack && isPlaying) {
+                    playOverlay.innerHTML = `<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`;
+                } else if (isCurrentTrack && !isPlaying) {
+                    playOverlay.innerHTML = `<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
+                } else {
+                    playOverlay.innerHTML = '';
+                }
+                cover.appendChild(playOverlay);
+                item.appendChild(cover);
+
+                const info = document.createElement('div');
+                info.className = 'track-item-info';
+                info.innerHTML = `
+                    <div class="track-item-name">${track.name}</div>
+                    <div class="track-item-artist">${track.metadata?.artist || ''}</div>
+                    ${isCurrentTrack ? `<div class="track-hover-bars">
+                        <div class="mini-bar" data-type="progress"><div class="fill" style="width:0%;"></div></div>
+                        <div class="mini-bar" data-type="volume"><div class="fill" style="width:${audio.volume * 100}%;"></div></div>
+                    </div>` : ''}`;
+                item.appendChild(info);
+
+                const progressBars = info.querySelectorAll('.mini-bar');
+                progressBars.forEach(bar => {
+                    const fill = bar.querySelector('.fill');
+                    let isDragging = false;
+
+                    const updateBar = (e) => {
+                        const rect = bar.getBoundingClientRect();
+                        const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                        if (bar.dataset.type === 'progress' && audio.duration) {
+                            audio.currentTime = pct * audio.duration;
+                        } else if (bar.dataset.type === 'volume') {
+                            audio.volume = pct;
+                            syncVolumeUI();
+                        }
+                        fill.style.width = (pct * 100) + '%';
+                    };
+
+                    bar.addEventListener('mousedown', (e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        isDragging = true;
+                        updateBar(e);
+                    });
+
+                    document.addEventListener('mousemove', (e) => {
+                        if (isDragging) updateBar(e);
+                    });
+
+                    document.addEventListener('mouseup', () => {
+                        isDragging = false;
+                    });
+
+                    bar.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        updateBar(e);
+                    });
+                });
+
+                const addBtn = document.createElement('button');
+                addBtn.className = 'add-to-playlist-btn';
+                addBtn.textContent = '➕';
+                addBtn.title = 'Добавить в плейлист';
+                addBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openAddToPlaylist(track.id);
+                });
+                item.appendChild(addBtn);
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'delete-track-btn';
+                delBtn.textContent = '✕';
+                delBtn.title = 'Удалить';
+                delBtn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    await removeTrack(track.id);
+                });
+                item.appendChild(delBtn);
+
+                item.addEventListener('click', () => {
+                    if (currentTrackIndex === i && isPlaying) {
+                        audio.pause();
+                        isPlaying = false;
+                        setPlayBtnIcon(true);
+                        updateTrackIcons();
+                    } else {
+                        playTrackFromList(allTracks, i);
+                    }
+                });
+                item.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    openTrackContextMenu(e, track.id);
+                });
+
+                item.draggable = true;
+                item.addEventListener('dragstart', (e) => {
+                    item.classList.add('dragging');
+                    e.dataTransfer.setData('text/plain', track.id);
+                    e.dataTransfer.effectAllowed = 'move';
+                });
+                item.addEventListener('dragend', () => {
+                    item.classList.remove('dragging');
+                    document.querySelectorAll('.track-item.drag-over').forEach(el => el.classList.remove('drag-over'));
+                });
+                item.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    item.classList.add('drag-over');
+                });
+                item.addEventListener('dragleave', () => {
+                    item.classList.remove('drag-over');
+                });
+                item.addEventListener('drop', async (e) => {
+                    e.preventDefault();
+                    item.classList.remove('drag-over');
+                    const draggedId = e.dataTransfer.getData('text/plain');
+                    if (draggedId === track.id) return;
+                    const fromIdx = allTracks.findIndex(t => t.id === draggedId);
+                    const toIdx = allTracks.findIndex(t => t.id === track.id);
+                    if (fromIdx < 0 || toIdx < 0) return;
+                    const [moved] = allTracks.splice(fromIdx, 1);
+                    allTracks.splice(toIdx, 0, moved);
+                    if (currentTrackIndex === fromIdx) {
+                        currentTrackIndex = toIdx;
+                    } else if (fromIdx < currentTrackIndex && toIdx >= currentTrackIndex) {
+                        currentTrackIndex--;
+                    } else if (fromIdx > currentTrackIndex && toIdx <= currentTrackIndex) {
+                        currentTrackIndex++;
+                    }
+                    await saveAllTracks();
+                    renderTracks();
+                });
+
+                tracksList.appendChild(item);
+            }
+        }
+
+        function getCurrentTrackList() {
+            return allTracks;
+        }
+
+        function renderPlaylists() {
+            playlistsGrid.innerHTML = '';
+
+            if (playlists.length === 0) {
+                playlistsGrid.innerHTML = '<div style="text-align:center;color:#555;padding:1rem;grid-column:1/-1;">Нет плейлистов. Создайте первый!</div>';
+                return;
+            }
+
+            for (const pl of playlists) {
+                const card = document.createElement('div');
+                card.className = 'playlist-card';
+                card.dataset.playlistId = pl.id;
+
+                const cover = document.createElement('div');
+                cover.className = 'playlist-cover';
+                if (pl.cover) {
+                    const img = document.createElement('img');
+                    img.src = pl.cover;
+                    cover.appendChild(img);
+                } else {
+                    cover.innerHTML = '<span class="placeholder">📂</span>';
+                }
+                card.appendChild(cover);
+
+                const name = document.createElement('div');
+                name.className = 'playlist-card-name';
+                name.textContent = pl.name;
+                card.appendChild(name);
+
+                const count = document.createElement('div');
+                count.className = 'playlist-card-count';
+                count.textContent = `${pl.trackIds.length} треков`;
+                card.appendChild(count);
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'playlist-card-delete';
+                delBtn.textContent = '✕';
+                delBtn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    await dbReady;
+                    if (confirm(`Удалить плейлист "${pl.name}"?`)) {
+                        playlists = playlists.filter(p => p.id !== pl.id);
+                        await saveAllPlaylists();
+                        renderPlaylists();
+                        showToast('Плейлист удалён');
+                    }
+                });
+                card.appendChild(delBtn);
+
+                card.addEventListener('click', () => openPlaylistModal(pl.id));
+
+                card.draggable = true;
+                card.addEventListener('dragstart', (e) => {
+                    card.classList.add('dragging');
+                    e.dataTransfer.setData('text/plain', pl.id);
+                });
+                card.addEventListener('dragend', () => {
+                    card.classList.remove('dragging');
+                    document.querySelectorAll('.playlist-card.drag-over').forEach(c => c.classList.remove('drag-over'));
+                });
+                card.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    card.classList.add('drag-over');
+                });
+                card.addEventListener('dragleave', () => {
+                    card.classList.remove('drag-over');
+                });
+                card.addEventListener('drop', async (e) => {
+                    e.preventDefault();
+                    card.classList.remove('drag-over');
+                    const draggedId = e.dataTransfer.getData('text/plain');
+                    if (draggedId === pl.id) return;
+                    const fromIdx = playlists.findIndex(p => p.id === draggedId);
+                    const toIdx = playlists.findIndex(p => p.id === pl.id);
+                    if (fromIdx < 0 || toIdx < 0) return;
+                    const [moved] = playlists.splice(fromIdx, 1);
+                    playlists.splice(toIdx, 0, moved);
+                    playlists.forEach((p, i) => p.order = i);
+                    await saveAllPlaylists();
+                    renderPlaylists();
+                });
+
+                playlistsGrid.appendChild(card);
+            }
+        }
+
+        // ==================== ВОСПРОИЗВЕДЕНИЕ ====================
+        async function playTrackFromList(tracks, index) {
+            if (index < 0 || index >= tracks.length) return;
+            const track = tracks[index];
+            if (!track) return;
+
+            try {
+                const isSameTrack = currentTrackIndex === index && audio.src;
+
+                if (!isSameTrack) {
+                    if (!track.handle) {
+                        showToast('❌ Трек не найден. Добавьте файлы заново.');
+                        console.error('❌ Track handle missing for:', track.name);
+                        return;
+                    }
+                    const url = await loadBlobUrl(track.handle);
+                    audio.src = url;
+                    currentTrackIndex = index;
+                    updatePlayerInfo(track);
+                    renderTracks();
+                }
+
+                await audio.play();
+                isPlaying = true;
+                setPlayBtnIcon(false);
+                updateTrackIcons();
+
+                if (!track.cover) {
+                    startVisualizer();
+                } else {
+                    stopVisualizer();
+                }
+            } catch (e) {
+                console.error('❌ Playback error:', e);
+                if (e.message === 'Permission denied' || e.name === 'NotAllowedError') {
+                    showToast('⚠️ Трек требует подтверждения доступа. Добавьте папку/файлы заново.');
+                } else {
+                    showToast('❌ Ошибка воспроизведения. Добавьте файлы заново.');
+                }
+            }
+        }
+
+        function updatePlayerInfo(track) {
+            playerTitle.textContent = track.name;
+            playerArtist.textContent = track.metadata?.artist || '';
+            if (track.cover) {
+                playerCover.innerHTML = `<img src="${track.cover}">`;
+            } else {
+                playerCover.innerHTML = '<span class="placeholder">🎵</span>';
+            }
+        }
+
+        // ==================== УДАЛЕНИЕ ====================
+        async function removeTrack(trackId) {
+            await dbReady;
+            for (const pl of playlists) {
+                pl.trackIds = pl.trackIds.filter(id => id !== trackId);
+            }
+            allTracks = allTracks.filter(t => t.id !== trackId);
+            await deleteTrackHandles([trackId]);
+            await saveAllTracks();
+            renderTracks();
+            renderPlaylists();
+            showToast('Трек удалён');
+        }
+
+        // ==================== ПЛЕЙЛИСТЫ ====================
+        let pendingPlaylistCover = null;
+
+        function openNewPlaylistModal() {
+            pendingPlaylistCover = null;
+            document.getElementById('playlistNameInput').value = '';
+            document.getElementById('playlistCoverPreview').innerHTML = '<span style="font-size:36px;opacity:0.3;">🎵</span>';
+            document.getElementById('playlistModalOverlay').classList.add('visible');
+        }
+
+        function openEditPlaylistModal(pl) {
+            pendingPlaylistCover = pl.cover;
+            document.getElementById('playlistNameInput').value = pl.name;
+            if (pl.cover) {
+                document.getElementById('playlistCoverPreview').innerHTML = `<img src="${pl.cover}" style="width:100%;height:100%;object-fit:contain;">`;
+            } else {
+                document.getElementById('playlistCoverPreview').innerHTML = '<span style="font-size:36px;opacity:0.3;">🎵</span>';
+            }
+            document.getElementById('playlistModal').querySelector('h3').textContent = '✏️ Редактировать плейлист';
+            document.getElementById('playlistModalConfirm').textContent = 'Сохранить';
+
+            const oldConfirm = document.getElementById('playlistModalConfirm').cloneNode(true);
+            document.getElementById('playlistModalConfirm').parentNode.replaceChild(oldConfirm, document.getElementById('playlistModalConfirm'));
+
+            oldConfirm.addEventListener('click', async () => {
+                await dbReady;
+                const name = document.getElementById('playlistNameInput').value.trim();
+                if (!name) { showToast('Введите название'); return; }
+                pl.name = name;
+                pl.cover = pendingPlaylistCover;
+                pl.updatedAt = Date.now();
+                await saveAllPlaylists();
+                renderPlaylists();
+                document.getElementById('playlistModalOverlay').classList.remove('visible');
+                document.getElementById('playlistModal').querySelector('h3').textContent = '➕ Новый плейлист';
+                document.getElementById('playlistModalConfirm').textContent = 'Создать';
+                showToast('Плейлист обновлён');
+            });
+
+            document.getElementById('playlistModalOverlay').classList.add('visible');
+        }
+
+        async function createPlaylist(name, cover) {
+            await dbReady;
+            const pl = {
+                id: genId(),
+                name: name,
+                cover: cover || null,
+                trackIds: [],
+                order: playlists.length,
+                createdAt: Date.now(),
+                updatedAt: Date.now()
+            };
+            playlists.push(pl);
+            await saveAllPlaylists();
+            renderPlaylists();
+            showToast(`📂 "${name}" создан`);
+        }
+
+        async function addTrackToPlaylist(trackId, playlistId) {
+            await dbReady;
+            const pl = playlists.find(p => p.id === playlistId);
+            if (!pl) return;
+            if (pl.trackIds.includes(trackId)) {
+                showToast('Уже в плейлисте');
+                return;
+            }
+            pl.trackIds.push(trackId);
+            pl.updatedAt = Date.now();
+            await saveAllPlaylists();
+            renderPlaylists();
+            if (currentPlaylistModalId === playlistId) openPlaylistModal(playlistId);
+            showToast('✅ Добавлено');
+        }
+
+        async function removeTrackFromPlaylist(trackId, playlistId) {
+            await dbReady;
+            const pl = playlists.find(p => p.id === playlistId);
+            if (!pl) return;
+            pl.trackIds = pl.trackIds.filter(id => id !== trackId);
+            pl.updatedAt = Date.now();
+            await saveAllPlaylists();
+            renderPlaylists();
+            if (currentPlaylistModalId === playlistId) openPlaylistModal(playlistId);
+            showToast('Убрано из плейлиста');
+        }
+
+        // ==================== МОДАЛКА ПЛЕЙЛИСТА ====================
+        let currentPlaylistModalId = null;
+
+        function openPlaylistModal(playlistId) {
+            const pl = playlists.find(p => p.id === playlistId);
+            if (!pl) return;
+            currentPlaylistModalId = playlistId;
+
+            document.getElementById('playlistModalName').textContent = pl.name;
+
+            const coverEl = document.getElementById('playlistModalCover');
+            if (pl.cover) {
+                coverEl.innerHTML = `<img src="${pl.cover}" style="width:100%;height:100%;object-fit:contain;">`;
+            } else {
+                coverEl.innerHTML = '<span style="font-size:28px;opacity:0.3;">📂</span>';
+            }
+
+            const fmtDate = (ts) => {
+                if (!ts) return '';
+                const d = new Date(ts);
+                return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            };
+
+            document.getElementById('playlistModalCreated').textContent = `Создан: ${fmtDate(pl.createdAt)}`;
+            document.getElementById('playlistModalUpdated').textContent = `Обновлён: ${fmtDate(pl.updatedAt)}`;
+            document.getElementById('playlistModalCount').textContent = `${pl.trackIds.length} треков`;
+
+            const list = document.getElementById('playlistTracksList');
+            list.innerHTML = '';
+
+            const tracks = pl.trackIds.map(id => allTracks.find(t => t.id === id)).filter(Boolean);
+            if (tracks.length === 0) {
+                list.innerHTML = '<div style="text-align:center;color:#555;padding:2rem;">Нет треков</div>';
+            } else {
+                for (let i = 0; i < tracks.length; i++) {
+                    const track = tracks[i];
+                    const item = document.createElement('div');
+                    item.className = 'track-item';
+                    item.dataset.trackId = track.id;
+                    item.style.cursor = 'pointer';
+                    if (currentTrackIndex >= 0 && allTracks[currentTrackIndex] && allTracks[currentTrackIndex].id === track.id) {
+                        item.classList.add('active');
+                    }
+
+                    const cover = document.createElement('div');
+                    cover.className = 'track-cover-small';
+                    if (track.cover) {
+                        const img = document.createElement('img');
+                        img.src = track.cover;
+                        cover.appendChild(img);
+                    } else {
+                        cover.innerHTML = '<span class="mini-icon">🎵</span>';
+                    }
+                    const isThisTrackPlaying = currentTrackIndex >= 0 && allTracks[currentTrackIndex] && allTracks[currentTrackIndex].id === track.id;
+                    const playOverlay = document.createElement('div');
+                    playOverlay.className = 'play-overlay';
+                    if (isThisTrackPlaying && isPlaying) {
+                        playOverlay.innerHTML = `<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`;
+                    } else if (isThisTrackPlaying && !isPlaying) {
+                        playOverlay.innerHTML = `<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
+                    } else {
+                        playOverlay.innerHTML = '';
+                    }
+                    cover.appendChild(playOverlay);
+                    item.appendChild(cover);
+
+                    const info = document.createElement('div');
+                    info.className = 'track-item-info';
+                    info.innerHTML = `
+                        <div class="track-item-name">${track.name}</div>
+                        <div class="track-item-artist">${track.metadata?.artist || ''}</div>
+                        ${isThisTrackPlaying ? `<div class="track-hover-bars">
+                            <div class="mini-bar" data-type="progress"><div class="fill" style="width:0%;"></div></div>
+                            <div class="mini-bar" data-type="volume"><div class="fill" style="width:${audio.volume * 100}%;"></div></div>
+                        </div>` : ''}`;
+                    item.appendChild(info);
+
+                    const progressBars = info.querySelectorAll('.mini-bar');
+                    progressBars.forEach(bar => {
+                        const fill = bar.querySelector('.fill');
+                        let isDragging = false;
+
+                        const updateBar = (e) => {
+                            const rect = bar.getBoundingClientRect();
+                            const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                            if (bar.dataset.type === 'progress' && audio.duration) {
+                                audio.currentTime = pct * audio.duration;
+                            } else if (bar.dataset.type === 'volume') {
+                                audio.volume = pct;
+                                syncVolumeUI();
+                            }
+                            fill.style.width = (pct * 100) + '%';
+                        };
+
+                        bar.addEventListener('mousedown', (e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            isDragging = true;
+                            updateBar(e);
+                        });
+
+                        document.addEventListener('mousemove', (e) => {
+                            if (isDragging) updateBar(e);
+                        });
+
+                        document.addEventListener('mouseup', () => {
+                            isDragging = false;
+                        });
+
+                        bar.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            updateBar(e);
+                        });
+                    });
+
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'delete-track-btn';
+                    delBtn.textContent = '✕';
+                    delBtn.style.opacity = '1';
+                    delBtn.addEventListener('click', async (e) => {
+                        e.stopPropagation();
+                        await removeTrackFromPlaylist(track.id, playlistId);
+                    });
+                    item.appendChild(delBtn);
+
+                    item.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (currentTrackIndex >= 0 && allTracks[currentTrackIndex] && allTracks[currentTrackIndex].id === track.id) {
+                            if (isPlaying) {
+                                audio.pause();
+                                isPlaying = false;
+                                setPlayBtnIcon(true);
+                            } else {
+                                audio.play();
+                                isPlaying = true;
+                                setPlayBtnIcon(false);
+                            }
+                            updateTrackIcons();
+                        } else {
+                            playTrackFromList(allTracks, allTracks.indexOf(track));
+                        }
+                    });
+
+                    item.draggable = true;
+                    const itemRef = item;
+                    const trackIdx = i;
+                    itemRef.addEventListener('dragstart', (e) => {
+                        itemRef.classList.add('dragging');
+                        e.dataTransfer.setData('text/plain', 'pl_track:' + trackIdx);
+                        e.dataTransfer.effectAllowed = 'move';
+                    });
+                    itemRef.addEventListener('dragend', () => {
+                        itemRef.classList.remove('dragging');
+                        list.querySelectorAll('.track-item.drag-over').forEach(el => el.classList.remove('drag-over'));
+                    });
+                    itemRef.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
+                        itemRef.classList.add('drag-over');
+                    });
+                    itemRef.addEventListener('dragleave', () => {
+                        itemRef.classList.remove('drag-over');
+                    });
+                    itemRef.addEventListener('drop', async (e) => {
+                        e.preventDefault();
+                        itemRef.classList.remove('drag-over');
+                        const data = e.dataTransfer.getData('text/plain');
+                        if (!data.startsWith('pl_track:')) return;
+                        const fromIdx = parseInt(data.split(':')[1]);
+                        if (fromIdx === trackIdx) return;
+
+                        const newOrder = [...pl.trackIds];
+                        const [movedId] = newOrder.splice(fromIdx, 1);
+                        newOrder.splice(trackIdx, 0, movedId);
+                        pl.trackIds = newOrder;
+                        pl.updatedAt = Date.now();
+
+                        await saveAllPlaylists();
+                        openPlaylistModal(playlistId);
+                        renderPlaylists();
+                    });
+
+                    list.appendChild(item);
+                }
+            }
+
+            document.getElementById('playlistTracksOverlay').classList.add('visible');
+            document.getElementById('addTracksPanel').style.display = 'none';
+        }
+
+        let pendingTrackSelections = new Set();
+
+        document.getElementById('playlistAddTracksBtn').addEventListener('click', async () => {
+            await dbReady;
+            const pl = playlists.find(p => p.id === currentPlaylistModalId);
+            if (!pl) return;
+
+            document.getElementById('addTracksPanel').style.display = 'block';
+
+            pendingTrackSelections = new Set(pl.trackIds);
+
+            const addList = document.getElementById('addTracksList');
+            addList.innerHTML = '';
+
+            for (const track of allTracks) {
+                const isInPlaylist = pl.trackIds.includes(track.id);
+                const item = document.createElement('div');
+                item.className = 'add-track-item' + (isInPlaylist ? ' selected' : '');
+                item.dataset.trackId = track.id;
+
+                const checkbox = document.createElement('div');
+                checkbox.className = 'checkbox';
+                checkbox.innerHTML = `<svg viewBox="0 0 12 12"><path d="M10 3L4.5 8.5 2 6" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+                item.appendChild(checkbox);
+
+                const info = document.createElement('div');
+                info.className = 'track-item-info';
+                info.innerHTML = `<div class="track-item-name">${track.name}</div>
+                    <div class="track-item-artist">${track.metadata?.artist || ''}</div>`;
+                item.appendChild(info);
+
+                item.addEventListener('click', () => {
+                    const tid = track.id;
+                    if (pendingTrackSelections.has(tid)) {
+                        pendingTrackSelections.delete(tid);
+                        item.classList.remove('selected');
+                    } else {
+                        pendingTrackSelections.add(tid);
+                        item.classList.add('selected');
+                    }
+                });
+
+                addList.appendChild(item);
+            }
+        });
+
+        document.getElementById('cancelAddTracks').addEventListener('click', () => {
+            document.getElementById('addTracksPanel').style.display = 'none';
+        });
+
+        document.getElementById('saveAddTracks').addEventListener('click', async () => {
+            await dbReady;
+            const pl = playlists.find(p => p.id === currentPlaylistModalId);
+            if (!pl) return;
+
+            pl.trackIds = [...pendingTrackSelections];
+            pl.updatedAt = Date.now();
+            await saveAllPlaylists();
+            renderPlaylists();
+
+            openPlaylistModal(currentPlaylistModalId);
+            showToast('✅ Треки сохранены');
+        });
+
+        document.getElementById('closePlaylistTracks').addEventListener('click', () => {
+            document.getElementById('playlistTracksOverlay').classList.remove('visible');
+            currentPlaylistModalId = null;
+        });
+
+        let playlistShuffleMode = false;
+        document.getElementById('playlistPlayBtn').addEventListener('click', () => {
+            const pl = playlists.find(p => p.id === currentPlaylistModalId);
+            if (!pl || pl.trackIds.length === 0) return;
+            const plTracks = pl.trackIds.map(id => allTracks.find(t => t.id === id)).filter(Boolean);
+            if (plTracks.length === 0) return;
+            playTrackFromList(allTracks, allTracks.indexOf(plTracks[0]));
+            document.getElementById('playlistTracksOverlay').classList.remove('visible');
+        });
+
+        document.getElementById('playlistShuffleBtn').addEventListener('click', () => {
+            playlistShuffleMode = !playlistShuffleMode;
+            document.getElementById('playlistShuffleBtn').classList.toggle('active', playlistShuffleMode);
+            const pl = playlists.find(p => p.id === currentPlaylistModalId);
+            if (!pl || pl.trackIds.length === 0) return;
+            const plTracks = pl.trackIds.map(id => allTracks.find(t => t.id === id)).filter(Boolean);
+            if (plTracks.length === 0) return;
+            const shuffled = plTracks.sort(() => Math.random() - 0.5);
+            playTrackFromList(allTracks, allTracks.indexOf(shuffled[0]));
+        });
+
+        document.getElementById('playlistEditBtn').addEventListener('click', () => {
+            const pl = playlists.find(p => p.id === currentPlaylistModalId);
+            if (!pl) return;
+            document.getElementById('playlistTracksOverlay').classList.remove('visible');
+            openEditPlaylistModal(pl);
+        });
+
+        document.getElementById('playlistTracksOverlay').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('playlistTracksOverlay')) {
+                document.getElementById('playlistTracksOverlay').classList.remove('visible');
+                currentPlaylistModalId = null;
+            }
+        });
+
+        function openAddToPlaylist(trackId) {
+            const container = document.getElementById('addToListPlaylists');
+            container.innerHTML = '';
+            if (playlists.length === 0) {
+                container.innerHTML = '<div style="text-align:center;color:#888;padding:1rem;">Нет плейлистов</div>';
+            }
+            for (const pl of playlists) {
+                const btn = document.createElement('button');
+                btn.className = 'action-btn';
+                btn.style.cssText = 'width:100%;justify-content:center;';
+                btn.textContent = pl.name;
+                btn.addEventListener('click', async () => {
+                    await addTrackToPlaylist(trackId, pl.id);
+                    document.getElementById('addToListOverlay').classList.remove('visible');
+                });
+                container.appendChild(btn);
+            }
+            document.getElementById('addToListOverlay').classList.add('visible');
+        }
+
+        // ==================== КОНТЕКСТНОЕ МЕНЮ ====================
+        let contextMenuTrackId = null;
+
+        function openTrackContextMenu(e, trackId) {
+            contextMenuTrackId = trackId;
+            contextMenu.style.left = e.clientX + 'px';
+            contextMenu.style.top = e.clientY + 'px';
+            contextMenu.classList.add('visible');
+        }
+
+        // ==================== НАВИГАЦИЯ ====================
+        audio.addEventListener('ended', () => {
+            const tracks = getCurrentTrackList();
+            if (tracks.length === 0) return;
+
+            if (repeatMode === 2) {
+                audio.currentTime = 0;
+                audio.play();
+            } else if (repeatMode === 1) {
+                const next = (currentTrackIndex + 1) % tracks.length;
+                playTrackFromList(tracks, next);
+            } else {
+                if (isShuffle) {
+                    const next = Math.floor(Math.random() * tracks.length);
+                    playTrackFromList(tracks, next);
+                } else if (currentTrackIndex < tracks.length - 1) {
+                    playTrackFromList(tracks, currentTrackIndex + 1);
+                } else {
+                    isPlaying = false;
+                    setPlayBtnIcon(true);
+                    stopVisualizer();
+                    updateTrackIcons();
+                }
+            }
+        });
+
+        // ==================== СОБЫТИЯ ====================
+        playBtn.addEventListener('click', async () => {
+            if (allTracks.length === 0) return;
+            if (currentTrackIndex < 0) {
+                const tracks = getCurrentTrackList();
+                if (tracks.length > 0) playTrackFromList(tracks, 0);
+                return;
+            }
+            if (isPlaying) {
+                audio.pause();
+                isPlaying = false;
+                setPlayBtnIcon(true);
+                if (audioContext) audioContext.suspend();
+            } else {
+                await audio.play();
+                isPlaying = true;
+                setPlayBtnIcon(false);
+                if (audioContext) audioContext.resume();
+                const track = getCurrentTrackList()[currentTrackIndex];
+                if (track && !track.cover) {
+                    startVisualizer();
+                }
+            }
+            updateTrackIcons();
+        });
+
+        prevBtn.addEventListener('click', () => {
+            const tracks = getCurrentTrackList();
+            if (tracks.length === 0) return;
+            if (currentTrackIndex > 0) playTrackFromList(tracks, currentTrackIndex - 1);
+        });
+
+        nextBtn.addEventListener('click', () => {
+            const tracks = getCurrentTrackList();
+            if (tracks.length === 0) return;
+            if (currentTrackIndex < tracks.length - 1) playTrackFromList(tracks, currentTrackIndex + 1);
+        });
+
+        shuffleBtn.addEventListener('click', () => {
+            isShuffle = !isShuffle;
+            shuffleBtn.classList.toggle('active', isShuffle);
+        });
+
+        repeatBtn.addEventListener('click', () => {
+            repeatMode = (repeatMode + 1) % 3;
+            repeatBtn.classList.toggle('active', repeatMode > 0);
+            repeatBtn.textContent = repeatMode === 2 ? '🔂' : '🔁';
+        });
+
+        audio.addEventListener('timeupdate', () => {
+            if (!audio.duration) return;
+            progressBar.max = audio.duration;
+            progressBar.value = audio.currentTime;
+            currentTimeEl.textContent = formatTime(audio.currentTime);
+            durationEl.textContent = formatTime(audio.duration);
+            const pct = (audio.currentTime / audio.duration) * 100;
+            const coverProgressFill = document.getElementById('coverProgressFill');
+            if (coverProgressFill) coverProgressFill.style.width = pct + '%';
+            const currentList = getCurrentTrackList();
+            if (currentTrackIndex >= 0 && currentTrackIndex < currentList.length && currentList[currentTrackIndex]) {
+                const currentTrack = currentList[currentTrackIndex];
+                const currentTrackItem = tracksList.querySelector(`.track-item[data-track-id="${currentTrack.id}"]`);
+                if (currentTrackItem) {
+                    const progressFill = currentTrackItem.querySelector('.track-hover-bars .mini-bar[data-type="progress"] .fill');
+                    if (progressFill) progressFill.style.width = pct + '%';
+                }
+                const modalTrackItem = document.querySelector(`#playlistTracksList .track-item[data-track-id="${currentTrack.id}"]`);
+                if (modalTrackItem) {
+                    const progressFill = modalTrackItem.querySelector('.track-hover-bars .mini-bar[data-type="progress"] .fill');
+                    if (progressFill) progressFill.style.width = pct + '%';
+                }
+            }
+        });
+
+        progressBar.addEventListener('input', () => {
+            audio.currentTime = progressBar.value;
+        });
+
+        let isProgressDragging = false;
+        progressBar.addEventListener('mousedown', (e) => {
+            isProgressDragging = true;
+            e.preventDefault();
+        });
+        document.addEventListener('mousemove', (e) => {
+            if (!isProgressDragging || !audio.duration) return;
+            const rect = progressBar.getBoundingClientRect();
+            const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            audio.currentTime = pct * audio.duration;
+        });
+        document.addEventListener('mouseup', () => {
+            isProgressDragging = false;
+        });
+
+        volumeSlider.addEventListener('input', () => {
+            const vol = volumeSlider.value / 100;
+            audio.volume = vol;
+            localStorage.setItem('playerVolume', vol);
+            const coverFill = document.getElementById('coverVolumeFill');
+            if (coverFill) coverFill.style.width = volumeSlider.value + '%';
+            document.querySelectorAll('.track-hover-bars .mini-bar[data-type="volume"] .fill').forEach(fill => {
+                fill.style.width = volumeSlider.value + '%';
+            });
+        });
+
+        function syncVolumeUI() {
+            const vol = audio.volume;
+            const volPct = vol * 100;
+            volumeSlider.value = volPct;
+            localStorage.setItem('playerVolume', vol);
+            const coverFill = document.getElementById('coverVolumeFill');
+            if (coverFill) coverFill.style.width = volPct + '%';
+            document.querySelectorAll('.track-hover-bars .mini-bar[data-type="volume"] .fill').forEach(fill => {
+                fill.style.width = volPct + '%';
+            });
+        }
+
+        document.getElementById('coverProgress').addEventListener('click', (e) => {
+            if (!audio.duration) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const pct = (e.clientX - rect.left) / rect.width;
+            audio.currentTime = pct * audio.duration;
+        });
+
+        document.getElementById('coverVolume').addEventListener('click', (e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            audio.volume = pct;
+            syncVolumeUI();
+        });
+
+        const hiddenFileInput = document.getElementById('hiddenFileInput');
+
+        document.getElementById('addFilesBtn').addEventListener('click', async () => {
+            console.log('🎵 Add files button clicked');
+            try {
+                if (window.showOpenFilePicker) {
+                    console.log('🎵 Using showOpenFilePicker');
+                    const handles = await window.showOpenFilePicker({
+                        multiple: true,
+                        types: [{ description: 'Audio', accept: { 'audio/*': ['.mp3','.wav','.ogg','.flac','.aac','.m4a','.wma'] } }]
+                    });
+                    console.log('🎵 Selected files:', handles.length);
+                    await addFiles(handles);
+                } else {
+                    console.log('🎵 showOpenFilePicker not available, using fallback');
+                    hiddenFileInput.click();
+                }
+            } catch (e) {
+                console.error('❌ Error selecting files:', e);
+                showToast('❌ Ошибка выбора файлов: ' + e.message);
+            }
+        });
+
+        hiddenFileInput.addEventListener('change', async () => {
+            console.log('🎵 File input changed, files:', hiddenFileInput.files?.length);
+            if (hiddenFileInput.files && hiddenFileInput.files.length > 0) {
+                await addFiles([...hiddenFileInput.files]);
+                hiddenFileInput.value = '';
+            }
+        });
+
+        document.getElementById('addFolderBtn').addEventListener('click', async () => {
+            console.log('📁 Add folder button clicked');
+            try {
+                if (window.showDirectoryPicker) {
+                    console.log('📁 Using showDirectoryPicker');
+                    const handle = await window.showDirectoryPicker();
+                    console.log('📁 Selected folder:', handle.name);
+                    await addFolder(handle);
+                } else {
+                    console.log('📁 showDirectoryPicker not available');
+                    showToast('Выбор папки не поддерживается в этом браузере. Используйте Chrome или Edge.');
+                }
+            } catch (e) {
+                console.error('❌ Error selecting folder:', e);
+                if (e.name !== 'AbortError') {
+                    showToast('❌ Ошибка выбора папки: ' + e.message);
+                }
+            }
+        });
+
+        document.getElementById('newPlaylistBtn').addEventListener('click', () => openNewPlaylistModal());
+
+        document.getElementById('playlistCoverInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                pendingPlaylistCover = reader.result;
+                document.getElementById('playlistCoverPreview').innerHTML = `<img src="${reader.result}" style="width:100%;height:100%;object-fit:contain;">`;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('choosePlaylistCoverBtn').addEventListener('click', () => {
+            document.getElementById('playlistCoverInput').click();
+        });
+
+        document.getElementById('playlistModalConfirm').addEventListener('click', async () => {
+            await dbReady;
+            const name = document.getElementById('playlistNameInput').value.trim();
+            if (!name) { showToast('Введите название'); return; }
+            createPlaylist(name, pendingPlaylistCover);
+            document.getElementById('playlistModalOverlay').classList.remove('visible');
+            document.getElementById('modalTitle').textContent = 'Новый плейлист';
+            document.getElementById('modalConfirm').textContent = 'Создать';
+        });
+
+        document.getElementById('playlistModalCancel').addEventListener('click', () => {
+            document.getElementById('playlistModalOverlay').classList.remove('visible');
+            document.getElementById('modalTitle').textContent = 'Новый плейлист';
+            document.getElementById('modalConfirm').textContent = 'Создать';
+        });
+
+        document.getElementById('addToListCancel').addEventListener('click', () => {
+            document.getElementById('addToListOverlay').classList.remove('visible');
+        });
+
+        document.getElementById('ctxAddToPlaylist').addEventListener('click', () => {
+            openAddToPlaylist(contextMenuTrackId);
+            contextMenu.classList.remove('visible');
+        });
+
+        document.getElementById('ctxRemoveFromPlaylist').addEventListener('click', async () => {
+            await dbReady;
+            if (contextMenuTrackId) {
+                const trackPl = playlists.filter(p => p.trackIds.includes(contextMenuTrackId));
+                if (trackPl.length === 0) {
+                    showToast('Трек не в плейлистах');
+                } else {
+                    for (const pl of trackPl) {
+                        await removeTrackFromPlaylist(contextMenuTrackId, pl.id);
+                    }
+                }
+            }
+            contextMenu.classList.remove('visible');
+        });
+
+        document.getElementById('ctxDeleteTrack').addEventListener('click', async () => {
+            await dbReady;
+            if (contextMenuTrackId) {
+                await removeTrack(contextMenuTrackId);
+            }
+            contextMenu.classList.remove('visible');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!contextMenu.contains(e.target)) contextMenu.classList.remove('visible');
+        });
+
+        // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+        async function init() {
+            try {
+                console.log('🔄 Starting init...');
+                await initDB();
+                console.log('✅ DB initialized');
+                await debugDB();
+                await loadAllTracks();
+                await loadPlaylists();
+                console.log('Loaded', allTracks.length, 'tracks,', playlists.length, 'playlists');
+
+                if (allTracks.length > 0) {
+                    console.log('🎵 Tracks available, user can play them');
+                    const validHandles = allTracks.filter(t => t.handle);
+                    console.log('🎵 Valid handles:', validHandles.length, 'out of', allTracks.length);
+                }
+
+                renderPlaylists();
+                renderTracks();
+            } catch(e) {
+                console.error('Init error:', e);
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
